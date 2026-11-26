@@ -145,6 +145,24 @@ Read and written by the package `zhu/` (see the main README). Lines starting wit
 - `zhu_remeasured.csv`: written by `25_zhu_epi_and_physics.ipynb`. The 111 bursts measured again under the zhu2026 rule, one row per burst: the durations and MVTs with their 16th and 84th percentiles over 40 simulated light curves, E_peak of the precursor and the main emission their way and by our rule with their errors (or the precursor's 90% interval, whose ends are one-sided 95% limits, where our rule doesn't count it as measured), the lags, EPI with its interval and its chance of lying above 6.2, and a status for each number (`zhu/quality.py`). The header lines give the units.
 - `zhu_paper_vs_ours.csv`: written by the same notebook. Every number of their Table 1 against ours, one row per burst and number: `paper`, `ours`, `difference` (log10 of ours over theirs), our 68% interval (`ours_low`, `ours_high`), whether the two agree (their value inside our interval, or within 0.05 dex), our number's status and, where they don't agree, the likely `reason`.
 
+## Other samples and published values: `coppin2020_precursor_table.txt`, `coppin_sample.csv`, `fermigbrst_extract.csv`, `burlon2008_precursors.csv`, `limao2022_precursors.csv`, `grb160625b_published.csv`, `zhang2018_160625B.csv`
+
+Used by notebooks 29-33 and the packages `coppin/` and `instruments/`. Each file's own `#` lines say where its numbers come from and what its
+columns are.
+
+- `coppin2020_precursor_table.txt`: Coppin et al.'s (2020, Phys. Rev. D 102, 103014) catalogue of GBM precursors as published, 244
+  precursors in 217 bursts. Read by `coppin/`.
+- `coppin_sample.csv`: the 103 of their long bursts that Zhu et al.'s 2026 table doesn't have and whose first precursor is probably inside
+  the TTE data, with their prompt-emission and precursor times and the light-curve bin I give each (`coppin.sample.build`). Notebook 29.
+- `fermigbrst_extract.csv`: the columns this project uses of the GBM burst catalogue (HEASARC `fermigbrst`), queried 16 Nov 2026. Read by
+  `coppin/` and `grbtool/samples.py`.
+- `burlon2008_precursors.csv`: Burlon et al.'s (2008) Table 1, the 15 Swift bursts with a redshift and a BAT precursor (16 precursors).
+  Notebook 30.
+- `limao2022_precursors.csv`: Li & Mao's (2022) Table 1, the 52 long Swift bursts with a redshift and a precursor, one row per episode of
+  the light curve. Notebook 32.
+- `grb160625b_published.csv` and `zhang2018_160625B.csv`: the published E_peaks of GRB 160625B (Zhang et al. 2018 and Ravasio et al.
+  2018), the second file Zhang et al.'s slice by slice. Notebook 33.
+
 ## MVT file (format to agree)
 
 My proposal, so the merge in `13_epeak_mvt_merge.ipynb` can read it directly: `mvt_230307A.csv`, keyed by the

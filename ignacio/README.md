@@ -9,7 +9,7 @@ data folder, detectors, bands and time windows are in `settings.py` (`settings_2
 | Script / notebook | What it does | Key result |
 |---|---|---|
 | `01_first_lightcurve.py` | n6 light curve, 16 ms, 8-1000 keV | double-peaked precursor |
-| `02_four_detectors.py` | same, summed over n6, n8, na, b1 | |
+| `02_four_detectors.py` | the same for n6, n8 and na (8-1000 keV) and b1 (200 keV-40 MeV), one panel each | |
 | `03_reproduce_dichiara_fig1.py` | Fig. 1: 7-99 keV and 883-38367 keV | soft 42 pre-burst, peak 604 at 6.104 s; hard 11, peak 579 at 1.832 s |
 | `04_check_hard_band.py` | which detectors make the hard band | all four detectors match the paper; b1 alone is ~20% short |
 | `05_background_subtracted.py` | poly3 background, dead-time corrected net counts | precursor 5995 +/- 86 counts soft, 37 +/- 18 hard (not detected) |
@@ -64,7 +64,7 @@ show, check and interpret them.
 To reproduce the whole analysis, from `ignacio/`:
 
 1. `conda env create -f environment_MVTEnv.yml` and use that environment (MVTEnv).
-2. `python -m zhu.run prefetch` downloads the data of the 111 bursts (about 7 GB, to `data/fermiGBM/`).
+2. `python -m zhu.run prefetch` downloads the data of the 111 bursts (about 13 GB, to `../data/fermiGBM/`).
 3. `OMP_NUM_THREADS=1 python -m zhu.run batch --workers 3`, as several copies side by side if there are cores to spare; `python -m zhu.run status`
    shows each burst's state. A stopped batch picks up where it left off; a burst whose code failed is left alone until a batch is run with
    `--retry-failed`. The laptop must not sleep while it runs.
@@ -117,8 +117,8 @@ and `limao`; 33 reads `python -m zhu.refit late --run` and `python -m zhu.refit 
 ## Reproducing the results
 
 Everything from the GBM and BAT photons to the tables and figures is code in this repository, and nothing is edited by hand. The expensive
-part (the batch, which takes hours) writes `results/zhu/` and `results/bat/`. The notebooks only read those and run in minutes, so their
-saved outputs can be read without running anything.
+part (the batches, which take hours) writes `results/`. Notebooks 22-27, 29-34 and 00 mostly read it and run in minutes, while 08-20 fit
+their own spectra (see Run times). Either way their saved outputs can be read without running anything.
 
 **Environment.** `conda env create -f environment_MVTEnv.yml` (every package at its exact version). Swift/BAT needs HEASoft 6.37.1 with
 the BAT tools (the conda `heasoft` package, in a second environment, MVTEnvHEA) and the BAT calibration release of 7 June 2023
@@ -128,12 +128,12 @@ the BAT tools (the conda `heasoft` package, in a second environment, MVTEnvHEA) 
 
 | What | Source | How it gets here |
 |---|---|---|
-| GBM TTE, responses and catalogue files of each burst | HEASARC Fermi GBM burst archive | `python -m zhu.run prefetch` (about 7 GB, into `data/fermiGBM/`) |
+| GBM TTE, responses and catalogue files of each burst | HEASARC Fermi GBM burst archive | `python -m zhu.run prefetch` (about 13 GB, into `../data/fermiGBM/`) |
 | Zhu et al. (2026) Table 1 | the journal's machine-readable table | `shared/zhu2026_table1.csv` |
 | Zhu et al. (2025) printed values | the arXiv source of the paper | `shared/zhu_literature_values.csv` (`catalogue.build_literature_table`) |
 | Tan et al. (2025) Tables 1 and 2 | the paper, transcribed | `shared/tan2025_type_il_*.csv` |
 | Redshifts | J. Greiner's GRB table, with the project's own values first | `shared/redshifts_greiner.csv` |
-| BAT event, attitude and housekeeping files | HEASARC Swift archive, observation 00<trigger>000 | `python -m instruments.bat_data fetch` (into `~/swift_bat/data/`) |
+| BAT event, attitude and housekeeping files | HEASARC Swift archive, observation `<trigger as 8 digits>000` | `python -m instruments.bat_data fetch` (into `~/swift_bat/data/`) |
 | BAT GRB catalogue (general table, 1-s peak and T100 power-law fits) | NASA GSFC BAT GRB catalogue | `python -m instruments.bat_data catalogue` |
 
 **Configuration.** The rules and thresholds are named constants at the top of each module (`zhu/episodes.py`, `zhu/background.py`,
@@ -142,7 +142,7 @@ the BAT tools (the conda `heasoft` package, in a second environment, MVTEnvHEA) 
 
 **Random seeds.** Fixed everywhere, so a rerun gives the same numbers: the sample's random controls 20261111; the 40 simulated light curves
 per burst 2026; E_p flux errors 1; lag resamples 20 and 32; EPI draws 11 and the input draws 13; cross-validation 5 (law search), 7
-(feature sets), 11 (permutation tests), bootstrap 3 and 9; t-SNE, UMAP and HDBSCAN seeds are listed in notebook 22.
+(feature sets), 11 (permutation tests), bootstrap 3 and 9; the EPI line's bootstrap 2026; t-SNE, UMAP and HDBSCAN seeds are listed in notebook 22.
 
 **Code versions.** Every row the batch writes carries `git:<commit> zhu:<hash of the package's files>` (the `code_version` column of
 each burst's tables, and its `state.json`); the final batch ran every burst on commit 4305eb5. The tables the notebooks write
@@ -150,31 +150,31 @@ each burst's tables, and its `state.json`); the final batch ran every burst on c
 
 **Commands, from `ignacio/`, with the time each took on this laptop (i7-1255U, 12 threads, 7 GB in WSL):**
 
-1. `python -m zhu.run prefetch` (about 7 GB; the time depends on the connection).
+1. `python -m zhu.run prefetch` (about 13 GB; the time depends on the connection).
 2. `OMP_NUM_THREADS=1 python -m zhu.run batch --workers 3`, six copies side by side. A burst takes a median of 8 minutes and at most
-   about 55, almost all of it in the spectral fits: about 19 hours of batch time for the 111 bursts, or about 3.2 hours with six batches.
+   about 55, most of it in the spectral fits: about 19 hours of batch time for the 111 bursts, or about 3.2 hours with six batches.
    A stopped batch picks up where it left off, and the laptop must not sleep while it runs. `python -m zhu.run status` shows each
    burst's state. Each model fit has 5 minutes and the profile error of the chosen E_peak 10; a window that needs more is recorded as
    such, keeps the best fit found, and can be fitted again with more time (`zhu.run.measure_named(..., redo=('spectra',))` with
-   `SPECTRUM_MINUTES` and `zhu.spectra.MODEL_MINUTES` raised).
+   `SPECTRUM_MINUTES`, `zhu.spectra.MODEL_MINUTES` and, for the E_peak error, `zhu.spectra.ERROR_MINUTES` raised).
 3. Notebooks 22-27 and 00 in order (`jupyter execute --inplace <notebook>`): 23-27 and 00 take about 6 minutes together (26 about 4
-   of them), 22 a few minutes.
+   of them), 22 a few minutes once its scans are saved in `results/zhu/classification/` (about half an hour the first time).
 4. BAT: `python -m instruments.bat_data caldb`, `catalogue`, `match` and `fetch` (once), then `python -m instruments.bat_compare validate
    <BAT names>` (about 2 hours for 15 bursts, mostly the responses made every 5 s during slews), `episodes <names>` and
    `precursors <names>` (about 20 minutes together for 19 bursts), and notebook 27.
-5. `python -m pytest tests -q`: 149 tests in about 3 minutes; `-m "not slow"` leaves out the six that refit real spectra or run the
-   BAT chain.
+5. `python -m pytest tests -q`: 156 tests in about 4 minutes; `-m "not slow"` leaves out the six that run on real data (two spectral
+   refits, the batch's episodes of one burst and three runs of the BAT chain).
 
-**Rodrigo's MVT (Chandra).** The Haar-wavelet MVT is Rodrigo's code (MVTTools, branch haar-fix, commit 74b8ff2), run by him on Bath's
-Chandra cluster, with his own scripts, on the windows in `shared/`. Its outputs are his and are not in this repository until he has
-cleared them.
+**Rodrigo's MVT (Chandra).** The Haar-wavelet MVT is Rodrigo's code (MVTTools, branch haar-fix; each of his result files records the commit
+it ran on), run by him on Bath's Chandra cluster, with his own scripts, on the windows in `shared/`. Its outputs are his and are not in this
+repository until he has cleared them.
 
 ## Run times
 
 On my laptop (i7-1255U, 7 GB RAM in WSL), each notebook uses one core and under 1 GB: 08-10 take 2-3 min each,
 11 about 20 min the first time (the 1000 simulated spectra are then saved in `spectra/sim_band_null.npz` and
 reloaded), 12 about 35 min, 13 under a minute, 14 about 1.5-2 h (three models with profile errors in 23
-windows), 15 about 30 min, 16 about 30 min, 18 about 25 min, 19 a few minutes and 20 about 3 min. 08 has to run before 09-12, 12 before 13, 14 and 15 (they read its E_peak table), 15
+windows), 15 about 30 min, 16 about 30 min, 18 about 25 min, 19 a few minutes and 20 about 3 min. 08 has to run before 09-12, 09 before 10 (a check reads its fit), 12 before 13, 14 and 15 (they read its E_peak table), 15
 before 13, 14 before 16, 12 and 14 before 18 and 19, and 18 before 20; otherwise they can run side by side.
 
 ## Where things live
@@ -194,7 +194,8 @@ before 13, 14 before 16, 12 and 14 before 18 and 19, and 18 before 20; otherwise
    by the analysis choices tested.
 3. The Band function doesn't describe the NaI data down to 8 keV in the bright windows: starting the NaI at
    40 keV moves E_peak by up to ~50 keV, and a two-break model improves the C-stat by 23-325 (12, section 12).
-   na is the only one of the twelve NaI detectors with real effective area below 40 keV for this burst (08), so
+   na is the only one of the twelve NaI detectors that sees this burst below 40 keV (nb has an eighth of its effective area
+   there, the others almost none; 08), so
    GBM alone can't tell a low-energy break from na's calibration. na is also 12-25% below GECAM's Comptonized fits in
    15-40 keV (15, section 9), which fits either explanation.
 4. Detector choice: Dichiara's n6 and n8 see the burst 134 and 94 deg off axis, far outside the 60 deg the GBM
@@ -202,7 +203,7 @@ before 13, 14 before 16, 12 and 14 before 18 and 19, and 18 before 20; otherwise
    comes out 0-14 keV higher, up to 1.8 sigma (12, section 11).
 5. Band+BB for the precursor: Delta C = 27 for 2 parameters, ~17 without na's 30-40 keV channels (11).
 6. GRB 211211A: its E_peak depends strongly on the model in 0-26 s (Band against the
-   two-break model, a factor of ~2), so 14 takes the two-break E_peak where that model is clean and clearly
+   two-break model, a factor of 1.7-2.6, and 3.7-4.8 in two slices), so 14 takes the two-break E_peak where that model is clean and clearly
    better, while 12 keeps Band for 230307A to compare with Dichiara. Its precursor flux is 1.5-2.7 times
    Troja et al.'s, with the same E_peak. In 2-4 s and 8-10 s its E_peak is 20-27% above Gompertz et al.'s, and about half of
    that is the peak trading off against the high-energy tail (34).
@@ -210,7 +211,7 @@ before 13, 14 before 16, 12 and 14 before 18 and 19, and 18 before 20; otherwise
    and ~20% in the precursor, and I can't say which is closer (15, sections 6, 7 and 10).
 8. m01, m02, m03 and t1_07_18 overlap the GBM team's pile-up intervals (2.5-7.5 s in na, 2.5-11 s in b1). The simulated
    effect on E_peak is up to ~4% and isn't corrected in the table (15, section 5). Unexplained: why the b1 interval starts
-   at 2.5 s when b1 reaches 87 kcps at ~1.8 s, and why the long data gaps start just after CSPEC bin edges (15, section 2).
+   at 2.5 s when b1 reaches 87 kcps at ~1.8 s, and why the long data gaps start just after CSPEC bin edges (15, sections 3 and 2).
 9. 18's sample is small (5 mergers and candidates against 4 collapsars), so it only rules out a large difference in precursor E_p.
    23-26 repeat the test on Zhu et al.'s 110 bursts, and 29 on Coppin et al.'s. 200914A's main emission is 2 sigma above Tan et al.'s,
    and 18's two longest bursts are 10-20% above the catalogue's whole-burst fits. On the same interval (each burst's brightest

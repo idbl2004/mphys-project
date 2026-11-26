@@ -1,7 +1,7 @@
 """Fits run again on chosen windows of a burst that is already measured, with the burst set up exactly as the batch set it up (the
 same detectors, background and telemetry cuts).
 
-This covers three things. First, the windows whose fits ran out of time in the batch (late_windows, run_late). To measure 220 bursts in
+This covers three things. First, the windows whose fits ran out of time in the batch (late_windows, run_late). To measure 214 bursts in
 days, the batch gave each slow step of a fit 5 minutes (run.SPECTRUM_MINUTES) and Zhu et al.'s error search 10. A fit that runs out keeps
 its best start so far and says so, in ran_out (our rule) or zhu_flags (their way). Here those fits get 30 minutes each, the default of
 python -m grbtool, and the new E_peak goes next to the batch's. Second, any list of windows at all, like a paper's own time slices

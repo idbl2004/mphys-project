@@ -5,7 +5,7 @@
 # main pulses marked konus (Konus-Wind; 20-1000 keV for 050820A, 20-2000 keV for 060124, 20-5000 keV for 061121). main_epeak: their
 # footnote's cut-off power-law E_peak of the main pulse (keV, 90%); where it is given, alpha is that fit's. Printed as is: 060729's precursor alpha error ("+-20.75", left empty
 # here) and 050315's main T2 ("52."). Two energies look like exponent misprints (kept as printed): 070411's main 1.41E51 and 071010B's
-# precursor 7.21E51, where our BAT fits of the same windows give 1.56E52 and 7.28E50 (same leading digits, one power of ten off).
+# precursor 7.21E51, where our BAT fits of the same windows give 1.56E52 and 7.28E50 (about one power of ten off, and for 071010B with the same leading digits).
 grb,z,episode,t1_s,t2_s,alpha,alpha_minus,alpha_plus,eiso_erg,eiso_err_erg,source,main_epeak_keV,main_epeak_minus,main_epeak_plus
 GRB050820A,2.6,main,225,553,-1.12,0.15,0.13,1.07e53,0.23e53,konus,367,62,95
 GRB050820A,2.6,pre1,-17,22,-1.74,0.08,0.08,1.14e52,0.16e52,bat,,,

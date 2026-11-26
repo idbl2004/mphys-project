@@ -7,7 +7,8 @@ Burlon et al. fitted the same two models and found that a power law is enough fo
 3 sigma), so they give no precursor E_peak, and their power-law indices are the check that our spectra agree with theirs. Where they do
 quote a main pulse's E_peak (in a footnote to their Table 1), the alpha next to it is the cut-off power law's, not a power-law index. That's
 GRB 060714's main pulse from BAT (alpha -1.30, E_peak 41 keV) and the Konus-Wind ones, and there I compare our cut-off power law's index and
-E_peak with theirs instead. Their main pulses of GRB 050820A and 060124 come from Konus-Wind, because BAT's event data stop before them.
+E_peak with theirs instead. Their main pulses of GRB 050820A, 060124 and 061121 come from Konus-Wind. BAT's event data end 16 s into
+050820A's (at 241 s, though the catalogue lists 302 s) and 1 s into 060124's, so those two aren't measured.
 
 The same layer also runs on Li & Mao's (2022) bigger sample (shared/limao2022_precursors.csv), using nothing from their paper except the
 list and where to look (limao). Our rule finds the precursor and the main emission in BAT's light curve, and each gets a power law.
