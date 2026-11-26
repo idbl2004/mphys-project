@@ -24,7 +24,7 @@ SUPERNOVA = ["090618A", "111228A", "180728A", "190114C", "190829A", "211023A"]
 CONTROL_SEED = 20261111
 # Redshifts the project already uses, with their sources. They come first, because the Greiner table has none for the two kilonova bursts.
 LITERATURE_Z = {"230307A": (0.065, "Dichiara et al. 2023"), "211211A": (0.076, "Gompertz et al. 2023; Rastinejad et al. 2022"),
-                "180728A": (0.117, "Starling et al. 2026"), "190829A": (0.0785, "notebook 18"), "190114C": (0.4245, "notebook 18"),
+                "180728A": (0.117, "Rossi et al. 2026"), "190829A": (0.0785, "notebook 18"), "190114C": (0.4245, "notebook 18"),
                 "090618A": (0.54, "notebook 18"), "111228A": (0.716, "notebook 18"), "211023A": (0.390, "notebook 18")}
 
 # The two rows of Zhu et al. 2025's Table 2 printed in the paper (the rest is only in the journal's machine-readable file): start and

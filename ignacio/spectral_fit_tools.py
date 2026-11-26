@@ -233,6 +233,9 @@ def covariance(fitter, step=1.0):
     return np.linalg.inv(hess / 2.0)     # Fisher matrix = Hessian of -ln L
 
 
+PROFILE_TOLERANCE = 0.05     # how far above the best fit's C the refit at the best value may come back before the refits count as stopping short
+
+
 def profile_error(phas, baks, rsps, masks, function, fitter, index, reach=10.0, delta=1.0,
                   extra_starts=()):
     """(-, +) profile-likelihood error on free parameter `index`, others refitted.
@@ -242,6 +245,16 @@ def profile_error(phas, baks, rsps, masks, function, fitter, index, reach=10.0, 
     bound) comes back as NaN: the data don't constrain it. Each refit starts
     from the best fit and from extra_starts (full vectors), so it can't stall
     in a local minimum that the full fit avoided.
+
+    The refits are plain fits, without the polish the best fit had. On a hard
+    fit (the two-break model on a long, bright window) they can stop short of
+    the minimum, and the search then fails or stops on a jump. So the refit at
+    the best value itself comes first. If it comes back more than
+    PROFILE_TOLERANCE above the best fit's C, if the search fails, or if a side
+    finds nothing while the covariance's sigma is under 2% of the value, the
+    search is made again with every refit polished, from a sigma of at least 2%
+    of the value. A fit whose plain refits reach the minimum gets exactly what
+    it got before.
     """
     best = list(function.default_values)
     k = np.flatnonzero(function.free)[index]
@@ -250,28 +263,44 @@ def profile_error(phas, baks, rsps, masks, function, fitter, index, reach=10.0, 
     if not np.isfinite(sigma) or sigma <= 0:
         sigma = 0.1 * abs(best[k]) + 0.1          # covariance unusable here: search on a fixed scale
     c_min = cstat(fitter)
+    starts = [list(best)] + [list(s) for s in extra_starts]
 
-    def delta_c(value):
+    def refit(value, polish):
         trial = copy.deepcopy(function)
         trial.free = [f and i != k for i, f in enumerate(function.free)]
-        starts = [list(best)] + [list(s) for s in extra_starts]
-        for s in starts:
+        held = [list(s) for s in starts]
+        for s in held:
             s[k] = value
-        c = cstat(fit_model(phas, baks, rsps, masks, trial, starts))
-        if c < c_min - 0.01:
-            warnings.warn(f"profiling found a fit {c_min - c:.2f} better than the best fit")
-        return c - c_min - delta
+        return cstat(fit_model(phas, baks, rsps, masks, trial, held, polish=polish))
 
-    errors = []
-    for sign, bound in ((-1, function.min_values[k]), (1, function.max_values[k])):
-        edge = best[k] + sign * reach * sigma
-        edge = max(edge, bound) if sign < 0 else min(edge, bound)
-        if delta_c(edge) < 0:
-            errors.append(np.nan)                    # not constrained within `reach` sigma
-        else:
-            root = brentq(delta_c, best[k], edge, xtol=1e-3 * sigma)
-            errors.append(abs(root - best[k]))
-    return tuple(errors)
+    def search(polish, scale, c_ref):
+        def delta_c(value):
+            c = refit(value, polish)
+            if c < c_ref - 0.01:
+                warnings.warn(f"profiling found a fit {c_ref - c:.2f} better than the best fit")
+            return c - c_ref - delta
+
+        errors = []
+        for sign, bound in ((-1, function.min_values[k]), (1, function.max_values[k])):
+            edge = best[k] + sign * reach * scale
+            edge = max(edge, bound) if sign < 0 else min(edge, bound)
+            if delta_c(edge) < 0:
+                errors.append(np.nan)                    # not constrained within `reach` sigma
+            else:
+                root = brentq(delta_c, best[k], edge, xtol=1e-3 * scale)
+                errors.append(abs(root - best[k]))
+        return tuple(errors)
+
+    floor = 0.02 * abs(best[k])
+    if refit(best[k], False) - c_min <= PROFILE_TOLERANCE:
+        try:
+            errors = search(False, sigma, c_min)
+            if sigma >= floor or not np.isnan(errors).any():
+                return errors
+        except (ValueError, RuntimeError):            # no change of sign: a refit stopped short
+            pass
+    c_ref = min(c_min, refit(best[k], True))
+    return search(True, max(sigma, floor), c_ref)
 
 
 def energy_flux(function, params, erange=(10.0, 1000.0)):
