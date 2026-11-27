@@ -27,7 +27,7 @@ from scipy.optimize import brentq
 
 from grbtool.fitting import (BAND_SHAPES, CPL_SHAPES, FLUX_RANGE, MEASURED_DC, NAMES, PL_SHAPES, USABLE_SIGMA, OutOfTime, Stages,
                              all_spectra, choose_model, errors_of, fit_all_models, fit_flags, time_limit, window_data)
-from spectral_fit_tools import channel_mask, covariance, cstat, energy_flux, fit_model, flux_with_error, scaled_starts
+from spectral_fit_tools import channel_mask, covariance, cstat, energy_flux, fit_model, flux_with_error, peak_search, scaled_starts
 from .io import worker_start
 
 SEARCH_FAILURES = (ValueError, RuntimeError, ZeroDivisionError, np.linalg.LinAlgError)
@@ -44,31 +44,45 @@ EPEAK_INDEX = {"band": 1, "cpl": 1, "band_bb": 1, "cpl_bb": 1, "pl_bb": None}   
 SCALE_PARAMETERS = {"band": [0, 1], "cpl": [0, 1], "band_bb": [0, 1, 4, 5], "cpl_bb": [0, 1, 3, 4], "pl_bb": [0, 2, 3]}
 
 
-TINY = 1e-12
-
-
 def safe_pgstat(obs_counts, mod_rates, exposure, back_counts, back_var, back_exp):
-    """GDT's pgstat (the profile Gaussian likelihood of the XSPEC manual), guarded so it never gives NaN.
+    """PGSTAT, the profile Gaussian likelihood of the XSPEC manual (Appendix B, eqs. B.17-B.21), as GDT's pgstat computes it, but never NaN.
 
-    PGSTAT treats the background in each channel as Gaussian, with the variance from its fit, and profiles over it. Where that variance is
-    much bigger than the background counts, as in the sparse high-energy channels after a cubic fit interpolated across a long burst (GRB
-    090618's main emission has 25 counts of uncertainty on 8), the square root in the profiled background can go negative for some model
-    values. GDT then returns NaN, which also stops the minimiser from comparing its starts. So I floor the square root's argument at zero and
-    the logarithm's at TINY. Where GDT's value is finite the two are identical, and tests/test_zhu.py checks that."""
+    PGSTAT treats the background in each channel as Gaussian, with the variance from its fit, and puts in the background that maximises the
+    likelihood, a root of a quadratic. The manual (B.18-B.19), and GDT after it, takes one root and switches to the other if the first is
+    negative. In sparse high-energy channels, where the background's variance is far above its counts (GRB 090618's main emission has 25
+    counts of uncertainty on 8) and the model asks for more counts than were seen, the first root is negative and the other one makes the
+    model's total counts (source plus background) negative. The logarithm in the likelihood isn't defined there, so GDT returns NaN. The
+    number under the square root is never negative: it equals (t v - t_b b - t_b^2 m)^2 + 4 t_b^2 n v.
+
+    The likelihood is concave in the background, so its maximum is the one root that keeps the total counts positive. Written for the total
+    g = m + f, it is the positive root of t_b^2 g^2 + (t v - t_b b - t_b^2 m) g - n v = 0. Where GDT's root leaves the total at or below
+    zero, or gives a value that isn't finite, I take that root, in a form that can't lose precision. As in the manual's formula for a
+    channel with no counts (B.21), the background itself may come out negative; only the total has to stay positive. Everywhere else the
+    arithmetic is GDT's, so where GDT's value is finite the two are identical. tests/test_pgstat.py checks both, and checks the result
+    against the likelihood maximised by brute force. Until 27 Nov this function floored the logarithm at 1e-12 instead, which gave a large,
+    wrong value that rewarded the fit; the four windows that met it were fitted again (zhu.pg_refits)."""
     mask = obs_counts > 0
     pg = np.zeros_like(obs_counts, dtype=float)
     pg[~mask] = exposure * mod_rates[~mask] + back_counts[~mask] * (exposure / back_exp) - back_var[~mask] * (exposure / back_exp) ** 2 / 2.0
     n, m, b, v = obs_counts[mask], mod_rates[mask], back_counts[mask], back_var[mask]
     q = exposure * v - back_exp * b + back_exp**2 * m
     r = exposure * v * m - n * v - back_exp * b * m
-    d = np.sqrt(np.maximum(q**2 - 4.0 * back_exp**2 * r, 0.0))
-    d[q < 0.0] *= -1.0
-    f = (-q + d) / (2.0 * back_exp**2)
-    denominator = -q + d
-    f_alt = 2.0 * r / np.where(np.abs(denominator) > TINY, denominator, TINY)
-    f = np.where(f < 0.0, f_alt, f)
-    pg[mask] = (exposure * (m + f) - n * np.log(np.maximum(exposure * m + exposure * f, TINY)) + (b - back_exp * f) ** 2 / (2.0 * v)
-                - n * (1.0 - np.log(n)))
+    with np.errstate(invalid="ignore", divide="ignore", over="ignore"):
+        d = np.sqrt(q**2 - 4.0 * back_exp**2 * r)
+        d[q < 0.0] *= -1.0
+        f = (-q + d) / (2.0 * back_exp**2)
+        f_alt = 2.0 * r / (-q + d)
+        f = np.where(f < 0.0, f_alt, f)
+        total = exposure * m + exposure * f
+        each = exposure * (m + f) - n * np.log(total) + (b - back_exp * f) ** 2 / (2.0 * v) - n * (1.0 - np.log(n))
+        wrong = ~((total > 0.0) & np.isfinite(each))
+        if wrong.any():
+            n, m, b, v = n[wrong], m[wrong], b[wrong], v[wrong]
+            p = exposure * v - back_exp * b - back_exp**2 * m
+            s = np.sqrt(p**2 + 4.0 * back_exp**2 * n * v)
+            g = np.where(p > 0.0, 2.0 * n * v / (p + s), (s - p) / (2.0 * back_exp**2))
+            each[wrong] = exposure * g - n * np.log(exposure * g) + (b - back_exp * (g - m)) ** 2 / (2.0 * v) - n * (1.0 - np.log(n))
+    pg[mask] = each
     return -pg.sum()
 
 
@@ -257,7 +271,9 @@ def fit_window_ours(burst, window, spectra, seed=1, minutes=5.0):
     model, k = choose_model(fits)
     function, fit = fits[model]
     extra = [list(function.default_values[:3]) + [b, 100.0] for b in (-3.0, -6.0)] if model == "band" else []
-    lo, hi = stages.errors("errors", data, function, fit, k, extra_starts=extra)
+    search, scale = peak_search(function)       # a two-break E_peak is the whole model's nuFnu peak, with its own error
+    peak = scale * search.default_values[np.flatnonzero(search.free)[k]]
+    lo, hi = (scale * e for e in stages.errors("errors", data, search, fit, k, extra_starts=extra))
     err = errors_of(fit)
     try:
         flux, flux_err = flux_with_error(function, fit, FLUX_RANGE, seed=seed)
@@ -280,7 +296,7 @@ def fit_window_ours(burst, window, spectra, seed=1, minutes=5.0):
         flags = (flags + " " if flags else "") + " ".join(f"error_search_failed:{f}" for f in stages.failed)
     return dict(label=window.label, kind=window.kind, t_start=window.span[0], t_stop=window.span[1], live_duration=window.duration, pieces=len(window.pieces),
                 gross_counts=gross, net_counts=net, sigma=sigma, usable=sigma >= USABLE_SIGMA, measured=measured, model=NAMES[model],
-                Epeak=fit.parameters[k], Epeak_err_lo=lo, Epeak_err_hi=hi,
+                Epeak=peak, Epeak_err_lo=lo, Epeak_err_hi=hi,
                 alpha=fit.parameters[2], alpha_err=err[2], beta=fit.parameters[beta] if beta else np.nan, beta_err=err[beta] if beta else np.nan,
                 flux=flux, flux_err=flux_err, cstat=cstat(fit), dof=fit.dof,
                 Epeak_cpl=cpl_fit.parameters[1], Epeak_cpl_err=errors_of(cpl_fit)[1], Epeak_cpl_limit_lo=limit_lo, Epeak_cpl_limit_hi=limit_hi, alpha_cpl=cpl_fit.parameters[2], C_cpl=cstat(cpl_fit), dof_cpl=cpl_fit.dof,

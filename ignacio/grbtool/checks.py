@@ -9,7 +9,8 @@ from gdt.missions.fermi.gbm.response import GbmRsp2
 
 from lightcurve_tools import aligned_bin_edges
 from sample_tools import FIT_RANGE_BGO, FIT_RANGE_NAI
-from spectral_fit_tools import BandLowBreak, channel_mask, cstat, fit_model, make_spectra, rsp2_path, scaled_starts, window_response
+from spectral_fit_tools import (BandLowBreak, channel_mask, cstat, fit_model, lowbreak_peak, make_spectra, rsp2_path, scaled_starts,
+                                window_response)
 from .bursts import ALL_DETECTORS, event_times
 from .fitting import errors_of, window_data
 
@@ -108,7 +109,8 @@ def _fit_again(row, data):
     elif row.model == "Comptonized":
         shapes += [[1.0, e, a, 100.0] for e in (50.0, 100.0, 300.0, 1000.0) for a in (-0.6, -1.2)]
     fit = fit_model(*data, function, scaled_starts(function, *data, shapes), polish=True)
-    return fit.parameters[k], cstat(fit)
+    peak = lowbreak_peak(list(function.default_values)) if row.model == "BandLowBreak" else fit.parameters[k]   # the quoted E_peak
+    return peak, cstat(fit)
 
 
 def systematics(burst, window, row, spectra, spectra_order2):

@@ -77,7 +77,7 @@ def data_gaps(data_dir, burst_id, det, time_range, bin_width=0.016, significance
     rate = np.histogram(times, bins=edges)[0] / bin_width
     gaps = np.diff(times)
     i = np.clip(np.digitize(times[:-1], edges) - 1, 0, len(rate) - 1)
-    local_rate = np.maximum(rate[i], rate[np.clip(i + 1, 0, len(rate) - 1)])
+    local_rate = np.maximum(rate[i], rate[bin_after_gap(times, edges, i, len(rate))])
     lost = local_rate * gaps > significance
     return times[:-1][lost], gaps[lost]
 
@@ -114,3 +114,14 @@ def background_in_band(fitter, energy_band, bin_edges):
     bkg_counts = np.squeeze(np.asarray(in_band.rates)) * widths
     bkg_error = np.squeeze(np.asarray(in_band.rate_uncertainty)) * widths
     return bkg_counts, bkg_error
+
+
+def bin_after_gap(times, edges, start_bins, nbins):
+    """For each gap between consecutive photons, the bin data_gaps takes as the one after it.
+
+    For a gap that ends in its own bin or the next one it is the next bin, as it always was. A gap longer than that would make the next
+    bin one the gap has emptied, and its rate too low to flag it (a 53 ms hole at 600 counts/s scored 3.3 instead of 31.8), so there
+    it is the bin after the one where the gap ends.
+    """
+    end_bins = np.clip(np.digitize(times[1:], edges) - 1, 0, nbins - 1)
+    return np.clip(np.where(end_bins > start_bins + 1, end_bins + 1, start_bins + 1), 0, nbins - 1)

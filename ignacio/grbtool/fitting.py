@@ -14,7 +14,7 @@ from gdt.core.spectra.functions import Band, BlackBody, Comptonized
 
 from sample_tools import FIT_RANGE_BGO, FIT_RANGE_NAI, power_law
 from spectral_fit_tools import (BandLowBreak, channel_mask, covariance, cstat, energy_flux, fit_model, flux_with_error, make_spectra,
-                                profile_error, scaled_starts, window_response)
+                                peak_search, profile_error, scaled_starts, window_response)
 
 FLUX_RANGE = (10.0, 1000.0)     # keV
 USABLE_SIGMA = 5.0              # net counts over the square root of the total, summed over detectors
@@ -203,7 +203,9 @@ def fit_window(burst, window, spectra, seed=1, minutes=STAGE_MINUTES):
     model, k = choose_model(fits)
     function, fit = fits[model]
     extra = [list(function.default_values[:3]) + [b, 100.0] for b in (-3.0, -6.0)] if model == "band" else []
-    lo, hi = stages.errors("errors", data, function, fit, k, extra_starts=extra)
+    search, scale = peak_search(function)       # a two-break E_peak is the whole model's nuFnu peak, with its own error
+    peak = scale * search.default_values[np.flatnonzero(search.free)[k]]
+    lo, hi = (scale * e for e in stages.errors("errors", data, search, fit, k, extra_starts=extra))
     err = errors_of(fit)
     try:
         flux, flux_err = flux_with_error(function, fit, FLUX_RANGE, seed=seed)
@@ -223,7 +225,7 @@ def fit_window(burst, window, spectra, seed=1, minutes=STAGE_MINUTES):
     beta = {"lowbreak": 5, "band": 3}.get(model)
     return dict(label=window.label, kind=window.kind, t_start=window.span[0], t_stop=window.span[1], live_duration=window.duration, pieces=len(window.pieces),
                 gross_counts=gross, net_counts=net, sigma=sigma, usable=sigma >= USABLE_SIGMA, measured=measured, model=NAMES[model],
-                Epeak=fit.parameters[k], Epeak_err_lo=lo, Epeak_err_hi=hi,
+                Epeak=peak, Epeak_err_lo=lo, Epeak_err_hi=hi,
                 alpha=fit.parameters[2], alpha_err=err[2], beta=fit.parameters[beta] if beta else np.nan, beta_err=err[beta] if beta else np.nan,
                 flux=flux, flux_err=flux_err, cstat=cstat(fit), dof=fit.dof,
                 Epeak_cpl=cpl_fit.parameters[1], Epeak_cpl_err=errors_of(cpl_fit)[1], Epeak_cpl_limit_lo=limit_lo, Epeak_cpl_limit_hi=limit_hi, alpha_cpl=cpl_fit.parameters[2], C_cpl=cstat(cpl_fit), dof_cpl=cpl_fit.dof,

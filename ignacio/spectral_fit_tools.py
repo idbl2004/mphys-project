@@ -170,7 +170,7 @@ def fit_model(phas, baks, rsps, masks, function, starts,
         function.default_values = list(start)
         with warnings.catch_warnings(action="ignore"):
             fitter.fit(function, options={"maxiter": 2000})
-        if best is None or fitter.statistic < best.statistic:
+        if best is None or fitter.statistic < best.statistic or np.isnan(best.statistic):
             best, best_full = fitter, np.array(start, dtype=float)
     best_full[free] = best.parameters
 
@@ -179,7 +179,7 @@ def fit_model(phas, baks, rsps, masks, function, starts,
         function.default_values = list(best_full)
         with warnings.catch_warnings(action="ignore"):
             fitter.fit(function, options={"maxiter": 5000})
-        if fitter.statistic < best.statistic:
+        if fitter.statistic < best.statistic or np.isnan(best.statistic):
             best = fitter
             best_full[free] = best.parameters
     function.default_values = list(best_full)
@@ -214,7 +214,7 @@ def covariance(fitter, step=1.0):
     barely constrain (beta in faint windows) isn't stepped out of its range.
     """
     x = np.asarray(fitter.parameters, dtype=float)
-    h = np.minimum(step / np.sqrt(np.abs(np.diag(fitter.hessian))), 0.1 * np.abs(x) + 1e-6)
+    h = covariance_steps(fitter, step)
 
     def m2lnl(params):
         return -2.0 * fitter._fold_model(fitter._function.fit_eval, params)
@@ -337,3 +337,113 @@ def response_bin_edges(window, bin_width=0.256):
     """
     starts = np.arange(window[0], window[1], bin_width)
     return np.append(starts[starts < window[1] - 1e-6], window[1])
+
+
+def covariance_steps(fitter, step=1.0):
+    """The steps covariance() takes: `step` times each parameter's conditional error, capped at 10% of its value.
+
+    The diagonal of the Hessian is evaluated two steps from the best fit. For a soft Comptonized (index near -2) that point can lie
+    below -2, where the model grows as exp(+E/E0) out to 40 MeV and -2 ln L explodes, so the index's error came out as zero, with no
+    sign that anything had gone wrong. Where a point two steps away is more than 1000 above the best fit's -2 ln L, that parameter's
+    step is halved until it isn't. An ordinary fit's points two steps away are about 4 above, so its steps are what they always were.
+    (A point where the model isn't defined gives NaN, as Band's beta below -2 does, and is left alone: the NaN error shows.)
+    """
+    x = np.asarray(fitter.parameters, dtype=float)
+    h = np.minimum(step / np.sqrt(np.abs(np.diag(fitter.hessian))), 0.1 * np.abs(x) + 1e-6)
+
+    def m2lnl(params):
+        return -2.0 * fitter._fold_model(fitter._function.fit_eval, params)
+
+    base = m2lnl(x)
+    for i in range(x.size):
+        for _ in range(30):
+            far = []
+            for sign in (1.0, -1.0):
+                y = x.copy()
+                y[i] += 2.0 * sign * h[i]
+                far.append(m2lnl(y))
+            if not any(np.isfinite(f) and f - base > 1e3 for f in far):
+                break
+            h[i] /= 2.0
+    return h
+
+
+def lowbreak_peak(params):
+    """The nuFnu peak of the whole BandLowBreak model, for a full parameter vector.
+
+    BandLowBreak's Epeak is the peak of the Band part, (2 + alpha2) E0. The break still bends the spectrum there: the log-slope of
+    nuFnu is 2 + alpha2 - E/E0 + (alpha1 - alpha2) x/(1 + x), with x = (Eb/E)^s, and at Epeak that is (alpha1 - alpha2) x/(1 + x), not
+    zero. With a sharp break far below the peak the difference is negligible, but with s = 2 and Eb within about 5 times Epeak it can
+    be 30%. When alpha1 >= alpha2 the slope falls with E, so the peak is its one root between Epeak and Ec (or Ec, if nuFnu is still
+    rising there). Otherwise the slope can turn more than once, so the peak is the highest point of a fine grid below Ec, refined to
+    the root next to it. Above Ec nuFnu falls (beta < -2), so the peak is never beyond it.
+    """
+    A, Eb, alpha1, alpha2, Epeak, beta, s, Epiv = params
+    e0 = Epeak / (2.0 + alpha2)
+    ec = (alpha2 - beta) * e0
+
+    def slope(e):
+        x = (Eb / e) ** s
+        return 2.0 + alpha2 - e / e0 + (alpha1 - alpha2) * x / (1.0 + x)
+
+    if alpha1 >= alpha2:
+        if slope(ec) >= 0.0:
+            return float(ec)
+        return float(brentq(slope, Epeak, ec, xtol=1e-12 * Epeak, rtol=1e-14)) if slope(Epeak) > 0.0 else float(Epeak)
+    grid = np.geomspace(1e-3 * min(Eb, Epeak), ec, 20001)
+    k = int(np.argmax(grid**2 * BandLowBreak().eval(list(params), grid)))
+    if 0 < k < grid.size - 1 and slope(grid[k - 1]) > 0.0 > slope(grid[k + 1]):
+        return float(brentq(slope, grid[k - 1], grid[k + 1], xtol=1e-12 * grid[k], rtol=1e-14))
+    return float(grid[k])
+
+
+def lowbreak_from_peak(params):
+    """BandLowBreakPeak's parameters (Epeak the whole model's peak) as BandLowBreak's, or None where no BandLowBreak peaks there.
+
+    The slope in lowbreak_peak is zero at Epeak when E0 = Epeak / [2 + alpha2 + (alpha1 - alpha2) x/(1 + x)], x = (Eb/Epeak)^s. That is
+    the model's only maximum when alpha1 >= alpha2, and it is on the Band part when the peak is below Ec = (alpha2 - beta) E0.
+    """
+    A, Eb, alpha1, alpha2, Epeak, beta, s, Epiv = params
+    if alpha1 < alpha2:
+        return None
+    x = (Eb / Epeak) ** s
+    bracket = 2.0 + alpha2 + (alpha1 - alpha2) * x / (1.0 + x)
+    if not 0.0 < bracket < alpha2 - beta:
+        return None
+    return [A, Eb, alpha1, alpha2, (2.0 + alpha2) * Epeak / bracket, beta, s, Epiv]
+
+
+class BandLowBreakPeak(BandLowBreak):
+    """BandLowBreak with Epeak the nuFnu peak of the whole model (lowbreak_peak), so that profile_error searches the peak itself.
+
+    The same spectra as BandLowBreak wherever lowbreak_from_peak has an answer; elsewhere the model is made enormous, so a fit
+    can't go there.
+    """
+    param_list = BandLowBreak.param_list[:4] + [("Epeak", "keV", "nuFnu peak of the whole model")] + BandLowBreak.param_list[5:]
+
+    def eval(self, params, x):
+        lowbreak = lowbreak_from_peak(params)
+        if lowbreak is None:
+            return np.full(np.shape(x), 1e30)
+        return BandLowBreak.eval(self, lowbreak, x)
+
+
+def peak_search(function):
+    """The model whose E_peak error to search, and the factor that turns its parameter into the quoted E_peak, for a fitted model.
+
+    For a BandLowBreak, the quoted E_peak is the whole model's nuFnu peak (lowbreak_peak), not its Epeak parameter. Where a
+    BandLowBreakPeak gives the same fit, that comes back, at the same best fit, with 1, so the profile-likelihood error is the peak's
+    own. Where none does (alpha1 < alpha2, or the peak at Ec), the BandLowBreak itself comes back with peak / Epeak, and the
+    parameter's error is scaled by it. Any other model comes back as it is, with 1: its E_peak parameter is its peak. Either way the
+    quoted E_peak is the returned model's default_values at E_peak's index times the factor.
+    """
+    if type(function) is not BandLowBreak:
+        return function, 1.0
+    best = list(function.default_values)
+    peak = lowbreak_peak(best)
+    form = BandLowBreakPeak()
+    form.default_values = best[:4] + [peak] + best[5:]
+    form.free = list(function.free)
+    if lowbreak_from_peak(form.default_values) is None:
+        return function, peak / best[4]
+    return form, 1.0

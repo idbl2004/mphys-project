@@ -73,7 +73,7 @@ def test_the_soft_line_is_grb_230307a_ratio():
 def test_the_summary_reads_a_burst_as_notebook_29_does():
     """The numbers notebook 29 prints for these bursts."""
     s = S.summary("160625B", RESULTS / "coppin")
-    assert s["Ep_ratio"] == pytest.approx(0.054, abs=5e-4) and s["soft"] and not s["fast"]
+    assert s["Ep_ratio"] == pytest.approx(0.053, abs=5e-4) and s["soft"] and not s["fast"]
     assert s["mvt_ratio"] == pytest.approx(10.79, abs=0.01)
     s = S.summary("211211A", RESULTS / "zhu")
     assert s["mvt_ratio"] == pytest.approx(7.0, abs=0.01) and s["mvt_ratio_err_dex"] == pytest.approx(0.448, abs=1e-3)

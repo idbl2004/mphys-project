@@ -348,7 +348,9 @@ def test_the_axes_of_the_figure_hold_both_bursts(tmp_path):
     faint = "f2_27_66,0.060,0.005,0.005,8-900,false,robust,90,80,91,n1 n2 na,3e-06,20,true,,,run_window_mvt.py,abc1234\n"
     joined, _ = joint.join_tables(second, joint.read_mvt_table(mvt_file(tmp_path, MVT_HEADER + limit + faint)))
     (x_lo, x_hi), (y_lo, y_hi) = joint.epeak_against_mvt([("GRB230307A", first, None, None), ("GRB211211A", second, joined, None)], tmp_path / "figure.png")
-    assert x_lo < 1.5 and x_hi > 66 and y_lo < 29 and y_hi > 1380
+    plotted = second.loc[["f2_01_10", "f2_27_66"]]          # the two windows with an MVT: every error bar is inside the axes
+    assert x_lo < 1.5 and x_hi > 66
+    assert y_lo < (plotted.Epeak_keV - plotted.Epeak_err_lo).min() and y_hi > (plotted.Epeak_keV + plotted.Epeak_err_hi).max()
     assert (tmp_path / "figure.png").exists()
 
 

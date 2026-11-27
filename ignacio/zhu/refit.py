@@ -121,7 +121,8 @@ def _refit_burst(group, minutes=LONG_MINUTES):
             try:
                 f = S.fit_window_ours(burst, w, spectra, minutes=minutes)
                 row.update({f"new_{k}": f[k] for k in ("model", "Epeak", "Epeak_err_lo", "Epeak_err_hi", "Epeak_band", "Epeak_cpl", "Epeak_lowbreak",
-                                                        "C_band", "C_cpl", "C_lowbreak", "ran_out", "fit_flags", "measured")})
+                                                        "Eb", "alpha1_lb", "alpha2_lb", "beta_lb", "C_band", "C_cpl", "C_lowbreak",
+                                                        "ran_out", "fit_flags", "measured")})
             except Exception as error:
                 row["new_failed"] = f"{type(error).__name__}: {error}"[:300]
             row["new_seconds"] = time.monotonic() - t0

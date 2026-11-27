@@ -97,6 +97,8 @@ Written by `14_grb211211a.ipynb`. Windows: `pre` (precursor, edges from Bayesian
 The E_peak table has the same columns as for GRB 230307A, with three differences:
 - `model` can change from window to window: `BandLowBreak` where its two-break fit is clean and better than Band by
   Delta C > 11.8; otherwise `Band` if its tail is needed (Delta C > 9 over Comptonized) and its beta is clear of the -2 limit; otherwise `Comptonized`. `notes` says why.
+  For `BandLowBreak`, `Epeak_keV` is the whole model's nuFnu peak (`spectral_fit_tools.lowbreak_peak`), and `notes` gives the peak of
+  its Band part alone, the model's Epeak parameter.
 - alpha and beta errors are symmetric, from the covariance matrix.
 - `dichiara_table`, `Epeak_sys`, `Epeak_NaI40_keV`, `alpha_sys`, `beta_upper95` and `Epeak_rest_keV` are empty. The
   systematics are in `epeak_211211A_systematics.csv` instead.
