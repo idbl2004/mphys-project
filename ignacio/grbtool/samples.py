@@ -71,7 +71,7 @@ def zhu_one(name, trigger=None, tres=None, workers=3, download=True, out_root=AN
 def summary(short, root=ANY, mode="zhu2026"):
     """One burst under Zhu et al.'s 2026 rules, read the way notebooks 25 and 29 read the samples: the episodes, T_MVT, E_peak both ways,
     EPI their way with the chance of it lying above their line, and the precursor against the main emission. I call the precursor soft if its
-    E_peak ratio (our rule) is at or below GRB 230307A's, and fast if its T_MVT ratio isn't shown to be above 1 (its log minus its error is at
+    E_peak ratio (my rule) is at or below GRB 230307A's, and fast if its T_MVT ratio isn't shown to be above 1 (its log minus its error is at
     most 0). EPI is left out if their main-emission E_peak comes from a model with an unconstrained parameter, as in notebook 29."""
     from zhu.features import collect, epi_summary
     features = collect(mode, root, [short])
@@ -112,7 +112,7 @@ def describe(s):
                  f"main emission {s['me_start']:.2f} to {s['me_stop']:.2f} s")
     lines.append(f"  T_MVT: precursor {s['TMVT_PE']:.3f} s ({s['TMVT_PE_p16']:.3f} to {s['TMVT_PE_p84']:.3f}), main emission {s['TMVT_ME']:.3f} s "
                  f"({s['TMVT_ME_p16']:.3f} to {s['TMVT_ME_p84']:.3f})")
-    lines.append(f"  E_peak (our rule): precursor {s['Ep_PE_ours']:.0f} keV, main emission {s['Ep_ME_ours']:.0f} keV; "
+    lines.append(f"  E_peak (my rule): precursor {s['Ep_PE_ours']:.0f} keV, main emission {s['Ep_ME_ours']:.0f} keV; "
                  + (f"ratio {s['Ep_ratio']:.3f}, {'soft' if s['soft'] else 'not soft'} (GRB 230307A: {SOFT_RATIO:.3f})" if np.isfinite(s["Ep_ratio"])
                     else "no ratio (one of them isn't measured)"))
     lines.append(f"  T_MVT ratio {s['mvt_ratio']:.2f} (+-{s['mvt_ratio_err_dex']:.2f} dex): "
@@ -130,7 +130,7 @@ def bat_one(name, z=None, tres=None):
     from instruments.bat_sample import TRES_BAT, one_burst
     tres = tres or TRES_BAT
     r = one_burst(name, z=z, tres=tres)
-    lines = [f"{name} with BAT (bin {1e3 * tres:g} ms, our rule zhu2026)" + (f", flags: {r['flags']}" if r["flags"] else "")]
+    lines = [f"{name} with BAT (bin {1e3 * tres:g} ms, the zhu2026 rule)" + (f", flags: {r['flags']}" if r["flags"] else "")]
     for key, label in (("pe", "precursor"), ("me", "main emission")):
         if np.isfinite(r[f"{key}_start"]):
             index = f"power-law index {r[f'{key}_index']:.2f} +- {r[f'{key}_err']:.2f}" if f"{key}_index" in r else r.get(f"{key}_note", "no fit")

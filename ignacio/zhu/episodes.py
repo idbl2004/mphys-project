@@ -440,7 +440,7 @@ def brightest_rise(lc, counts, blocks, first, last):
     start of the pulse (pulses) to the centre of its brightest bin, or from the start of the blocks if none of them is a pulse.
 
     The reason for this reading is in their own numbers. Every T_MVT they print is a whole number of half-bins, and most are odd, which is what
-    you get for a time from a bin edge to a bin centre. Inside one Bayesian block the rate is constant within the noise, so there the
+    a time from a bin edge to a bin centre gives. Inside one Bayesian block the rate is constant within the noise, so there the
     brightest bin is wherever the counting noise puts it, and the realisations in with_errors show how much that spreads. Returns (T_MVT,
     twice T_MVT in bins), so that T_MVT = bins x Tres / 2, the same as for the half-block readings."""
     p = pulses(blocks, first, last)

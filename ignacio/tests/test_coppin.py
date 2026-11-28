@@ -25,7 +25,7 @@ def test_times_from_trigger():
 
 
 def test_precursor_starts_agree():
-    """Converted to the trigger, their first precursor starts within 0.2 s of our zhu2026 precursor for most of the bursts in both."""
+    """Converted to the trigger, their first precursor starts within 0.2 s of my zhu2026 precursor for most of the bursts in both."""
     t = S.from_trigger(S.read_table(), S.read_catalogue()).sort_values("pre_start_s").groupby("trigger").first()
     ours = pd.read_csv(S.SHARED / "zhu_remeasured.csv", comment="#").set_index("trigger").PE_start_s.dropna()
     both = t.join(ours, how="inner")

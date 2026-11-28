@@ -4,10 +4,10 @@ Files that the E_peak and MVT analyses both read, so that the two can be joined 
 
 ## Conventions
 
-- **T0** = GBM trigger time: 699896651.671248 s MET for GRB 230307A (bn230307656), 660921004.65092 s MET for
+- T0 is the GBM trigger time: 699896651.671248 s MET for GRB 230307A (bn230307656), 660921004.65092 s MET for
   GRB 211211A (bn211211549). All times are in seconds from T0.
-- **Windows** are joined by their `label`, never by their times.
-- For GRB 230307A, **3-7 s** has TTE packet losses and no window overlaps it (Dichiara's choice). The GBM team also
+- Windows are joined by their `label`, never by their times.
+- For GRB 230307A, 3-7 s has TTE packet losses and no window overlaps it (Dichiara's choice). The GBM team also
   report pile-up in na at 2.5-7.5 s and in b1 at 2.5-11 s (GCN 33551), and advise using only na and b1 for this burst.
   m01, m02, m03 and `t1_07_18` overlap those intervals: see `notes` in the E_peak table and
   `epeak_230307A_instrument_check.csv`.
@@ -95,8 +95,8 @@ Written by `14_grb211211a.ipynb`. Windows: `pre` (precursor, edges from Bayesian
 (the GRB 211211A bars in Dichiara's Fig. 2, edges read off the figure). The `source` column says which.
 
 The E_peak table has the same columns as for GRB 230307A, with three differences:
-- `model` can change from window to window: `BandLowBreak` where its two-break fit is clean and better than Band by
-  Delta C > 11.8; otherwise `Band` if its tail is needed (Delta C > 9 over Comptonized) and its beta is clear of the -2 limit; otherwise `Comptonized`. `notes` says why.
+- `model` can change from window to window: `BandLowBreak` where its two-break fit is clean (break inside the fitted range and below
+  half the peak of its Band part, both slopes off their limits, beta below -2) and better than Band by Delta C > 11.8; otherwise `Band` if its tail is needed (Delta C > 9 over Comptonized) and its beta is clear of the -2 limit; otherwise `Comptonized`. `notes` says why.
   For `BandLowBreak`, `Epeak_keV` is the whole model's nuFnu peak (`spectral_fit_tools.lowbreak_peak`), and `notes` gives the peak of
   its Band part alone, the model's Epeak parameter.
 - alpha and beta errors are symmetric, from the covariance matrix.
@@ -144,8 +144,8 @@ Read and written by the package `zhu/` (see the main README). Lines starting wit
 - `zhu_sample.csv`: the 111 bursts measured again, with the GBM `trigger`, their `Type`, `Tres` and `EPI`, why each is in the sample (`reason`: `z25`, `type_I`, `supernova`, `near_line`, `random`) and the redshift `z` where one is known.
 - `redshifts_greiner.csv`: J. Greiner's table of GRB redshifts as read on 11 Nov 2026, with a note and whether the redshift is photometric.
 - `zhu_literature_values.csv`: every published number the re-analysis uses, one per row: `paper`, `where` (table, text or figure), `burst`, `quantity`, `value` with `minus` and `plus` errors where given, `units`, `definition`, and `source` (`tabulated`, `text`, `read from figure`, or `named in figure` for a burst whose name is only in a figure label).
-- `zhu_remeasured.csv`: written by `25_zhu_epi_and_physics.ipynb`. The 111 bursts measured again under the zhu2026 rule, one row per burst: the durations and MVTs with their 16th and 84th percentiles over 40 simulated light curves, E_peak of the precursor and the main emission their way and by our rule with their errors (or the precursor's 90% interval, whose ends are one-sided 95% limits, where our rule doesn't count it as measured), the lags, EPI with its interval and its chance of lying above 6.2, and a status for each number (`zhu/quality.py`). The header lines give the units.
-- `zhu_paper_vs_ours.csv`: written by the same notebook. Every number of their Table 1 against ours, one row per burst and number: `paper`, `ours`, `difference` (log10 of ours over theirs), our 68% interval (`ours_low`, `ours_high`), whether the two agree (their value inside our interval, or within 0.05 dex), our number's status and, where they don't agree, the likely `reason`.
+- `zhu_remeasured.csv`: written by `25_zhu_epi_and_physics.ipynb`. The 111 bursts measured again under the zhu2026 rule, one row per burst: the durations and MVTs with their 16th and 84th percentiles over 40 simulated light curves, E_peak of the precursor and the main emission their way and by my rule with their errors (or the precursor's 90% interval, whose ends are one-sided 95% limits, where my rule doesn't count it as measured), the lags, EPI with its interval and its chance of lying above 6.2, and a status for each number (`zhu/quality.py`). The header lines give the units.
+- `zhu_paper_vs_ours.csv`: written by the same notebook. Every number of their Table 1 against mine, one row per burst and number: `paper`, `ours`, `difference` (log10 of mine over theirs), my 68% interval (`ours_low`, `ours_high`), whether the two agree (their value inside my interval, or within 0.05 dex), my number's status and, where they don't agree, the likely `reason`.
 
 ## Other samples and published values: `coppin2020_precursor_table.txt`, `coppin_sample.csv`, `fermigbrst_extract.csv`, `burlon2008_precursors.csv`, `limao2022_precursors.csv`, `grb160625b_published.csv`, `zhang2018_160625B.csv`
 
@@ -165,8 +165,11 @@ columns are.
 - `grb160625b_published.csv` and `zhang2018_160625B.csv`: the published E_peaks of GRB 160625B (Zhang et al. 2018 and Ravasio et al.
   2018), the second file Zhang et al.'s slice by slice. Notebook 33.
 
-## MVT file (format to agree)
+## MVT file
 
-My proposal, so the merge in `13_epeak_mvt_merge.ipynb` can read it directly: `mvt_230307A.csv`, keyed by the
-same `label`, with `mvt_s`, `mvt_err_lo_s`, `mvt_err_hi_s` and `band_keV`. An upper limit would have its
-value in `mvt_s`, empty errors, and `upper_limit` set to true.
+The format agreed with Rodrigo on 4 Nov 2026, the one `grbtool/joint.py` checks: one csv per burst (`mvt_230307A.csv`
+here, which notebook 13 reads once it exists), one header line and no `#` lines, and one row per window keyed by the
+same `label`, with `mvt_s`, `mvt_err_lo_s` and `mvt_err_hi_s` in seconds (the errors as distances from the value),
+`band_keV` (`8-900`) and `upper_limit` (`true` or `false`). An upper limit has its value in `mvt_s` and empty errors.
+The other columns are optional: `class`, `detectors`, `trusted` (`untested` marks a value whose made-to-measure check
+hasn't run, drawn open as provisional), `flags`, `sys_note`, `script` and `mvt_commit`.

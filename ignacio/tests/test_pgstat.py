@@ -127,7 +127,7 @@ def test_an_empty_channel_is_the_manuals_formula():
 
 
 def test_the_refits_change_only_their_way_in_the_tables(tmp_path, monkeypatch):
-    """zhu.pg_refits.apply on a made-up table: only their way's fields of the refitted row change, our rule's and the set-up's stay as
+    """zhu.pg_refits.apply on a made-up table: only their way's fields of the refitted row change, my rule's and the set-up's stay as
     they were, a column the refit needs goes where the batch puts it (empty in the other row), the old table is kept, and a second
     apply changes nothing."""
     import csv
@@ -157,7 +157,7 @@ def test_the_refits_change_only_their_way_in_the_tables(tmp_path, monkeypatch):
     rows = list(csv.reader(after.splitlines()))
     assert rows[0] == header[:10] + ["zhu_model_with_epeak"] + header[10:]
     new_pe = dict(zip(rows[0], rows[1]))
-    kept = ("label", "t_start", "t_stop", "model", "Epeak", "zhu_statistic", "ways")      # our rule's fields and the set-up
+    kept = ("label", "t_start", "t_stop", "model", "Epeak", "zhu_statistic", "ways")      # my rule's fields and the set-up
     assert [new_pe[c] for c in kept] == [pe[header.index(c)] for c in kept]
     theirs = ("zhu_band_stat", "zhu_model", "zhu_model_with_epeak", "zhu_Epeak")
     assert [new_pe[c] for c in theirs] == ["101.5", "pl_bb", "cpl_bb", "10.0"]

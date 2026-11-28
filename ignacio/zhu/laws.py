@@ -177,7 +177,7 @@ def probabilities(law, threshold, draws):
 
 def inputs(ours, measured_pe_only=True, way=None):
     """log10 of the numbers a law can use, one row per burst, named as in NAMES. E_p,ME is their way (Ep_ME_zhu) unless way="ours", or the
-    table comes from the project mode, whose E_peaks are all by our rule. The precursor's E_peak is only kept where our rule counts it as
+    table comes from the project mode, whose E_peaks are all by my rule. The precursor's E_peak is only kept where my rule counts it as
     measured. Otherwise it's missing, and a law that needs it skips that burst."""
     if way is None:
         way = "ours" if "mode" in ours and (ours["mode"] == "project").all() else "zhu"

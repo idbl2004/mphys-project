@@ -3,7 +3,7 @@ same detectors, background and telemetry cuts).
 
 This covers three things. First, the windows whose fits ran out of time in the batch (late_windows, run_late). To measure 214 bursts in
 days, the batch gave each slow step of a fit 5 minutes (run.SPECTRUM_MINUTES) and Zhu et al.'s error search 10. A fit that runs out keeps
-its best start so far and says so, in ran_out (our rule) or zhu_flags (their way). Here those fits get 30 minutes each, the default of
+its best start so far and says so, in ran_out (my rule) or zhu_flags (their way). Here those fits get 30 minutes each, the default of
 python -m grbtool, and the new E_peak goes next to the batch's. Second, any list of windows at all, like a paper's own time slices
 (fit_windows), optionally all with the response of one time instead of each window's own. Third, catalogue_peak repeats the GBM
 catalogue's own fit of each burst's peak-flux second, to check my data handling against the GBM team's where both sides use the same
@@ -33,10 +33,12 @@ KEYS = {"Comptonized": "cpl", "Band": "band", "BandLowBreak": "two_break", "Powe
 
 
 def could_matter(r, late):
-    """Whether something that ran out of time in our rule's fits could change the E_peak our rule gives. That's the case if the chosen model
+    """Whether something that ran out of time in my rule's fits could change the E_peak my rule gives. That's the case if the chosen model
     or its error search ran out, or if a model that ran out was close enough to the threshold that would have chosen it (two-break: Band's C
-    minus its C between 5 and 11.8; Band against a chosen Comptonized: between 4 and 9). A model further from its threshold, or past it but
-    turned down for another reason (a break that isn't clean), can't change the choice."""
+    minus its C between 5 and 11.8; Band against a chosen Comptonized: between 4 and 9). A model further from its threshold is taken not to
+    change the choice, and so is one past it but turned down for another reason (a break that isn't clean, or Band's beta at -2), although
+    a longer fit could change that model's shape and with it the reason. For the two-break model zhu.clean_break covers that case: its
+    screen rebuilds every two-break fit that beats Band from the saved shape, settles it with up to 30 minutes, and applies the rule."""
     chosen = KEYS.get(r.get("model"), "")
     if chosen in late or "errors" in late:
         return True
@@ -198,7 +200,7 @@ def previous_responses(trigger, version, detectors, folder):
 
 
 def fit_windows(name, trigger, root, windows, response_at=None, responses=None, workers=3, minutes=None):
-    """Our rule (the batch's settings) on any windows [(label, start, stop), ...] of a measured burst; with response_at, every window
+    """My rule (the batch's settings) on any windows [(label, start, stop), ...] of a measured burst; with response_at, every window
     gets the response of that time instead of its own; with responses, the response files come from that folder. Returns the table of
     fits, one row per label."""
     from contextlib import nullcontext

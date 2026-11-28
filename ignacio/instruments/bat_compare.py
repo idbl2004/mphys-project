@@ -1,5 +1,5 @@
 """BAT against GBM for the bursts both of them saw: the BAT chain checked against the BAT catalogue, the episode edges from BAT's light
-curve against ours from GBM's, and BAT's spectrum of the precursor that GBM defines. Results go to results/bat/.
+curve against mine from GBM's, and BAT's spectrum of the precursor that GBM defines. Results go to results/bat/.
 
     python -m instruments.bat_compare validate GRB211211A GRB190114C ...     BAT catalogue names
     python -m instruments.bat_compare episodes 211211A 190114C ...           sample names (needs the zhu batch)
@@ -18,9 +18,10 @@ E_peak is forced on BAT.
 
 BAT's band is 15-150 keV, so I only report an E_peak when the Comptonized fit (alpha > -2, so that it has a peak) puts it inside the band
 with finite profile errors and beats the power law by Delta chi2 > 9 (3 sigma for one parameter). Otherwise the power-law photon index
-Gamma is given. Sakamoto et al. (2009, ApJ 693, 922) find that for 1.3 < Gamma < 2.3 the peak can be anywhere from about 30 to 220 keV, so I
-only say the peak is above the band if Gamma is below 1.3 by more than 2 sigma, or below the band if Gamma is above 2.3 by more than 2
-sigma. Nothing is forced, and a fit that fails is recorded, not dropped."""
+Gamma is given. Sakamoto et al. (2009, ApJ 693, 922) relate the two by log E_peak = 3.258 - 0.829 Gamma for 1.3 < Gamma < 2.3, so in that
+range the peak can be anywhere from about 150 down to 22 keV. So I only say the peak is above the band if Gamma is below 1.3 by more than 2
+sigma, or below it if Gamma is above 2.3 by more than 2 sigma, where the relation, carried on, puts it under about 20 keV, at the bottom of
+the band or below. Nothing is forced, and a fit that fails is recorded, not dropped."""
 import json
 import sys
 from pathlib import Path
@@ -126,7 +127,7 @@ EPISODE_COLUMNS = ["burst", "episode", "bat_pcode", "gbm_start", "gbm_stop", "ba
 
 
 def episodes(names):
-    """zhu2026 episodes from BAT's light curve (bins of max(Tres, 16 ms)) against ours from GBM, on GBM's time axis. To get there I add the
+    """zhu2026 episodes from BAT's light curve (bins of max(Tres, 16 ms)) against mine from GBM, on GBM's time axis. To get there I add the
     difference of the trigger times and the light-travel time between the spacecraft at the start of the main emission, so the same light has
     the same time. There are three rows per burst (pe, qe1, me), and a burst that can't be compared keeps its rows with the reason in
     bat_flags."""
@@ -198,7 +199,7 @@ def expected_index(spec, shape):
 
 
 def gbm_shapes(name):
-    """GBM's fits of the zhu2026 precursor window that can be folded into BAT's band (our rule fits all three models, whichever one it then
+    """GBM's fits of the zhu2026 precursor window that can be folded into BAT's band (my rule fits all three models, whichever one it then
     quotes): {model: (shape, C-stat, free parameters)} for the Comptonized, Band and two-break models, the Comptonized shapes at the corners of
     its 68% errors (for GBM's statistical spread), and a note. The corners are only used when GBM measures the precursor's E_peak, since
     otherwise the spread isn't defined and neither is the tension. alpha's error is only used when the Comptonized is the quoted model,

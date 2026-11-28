@@ -612,7 +612,7 @@ def test_input_draws_skip_lost_precursor(tmp_path):
     _write_burst(tmp_path / "b1")
     row = load_burst(tmp_path / "b1", "zhu2026")
     draws = input_draws(row, tmp_path / "b1", n=500)
-    assert "Ep_PE" not in draws                          # our rule doesn't count the precursor E_peak as measured
+    assert "Ep_PE" not in draws                          # my rule doesn't count the precursor E_peak as measured
     assert draws.T_PE.notna().all() and draws.T_PE.std() > 0
     assert np.log10(0.2) - 0.11 < draws.T_PE.min() and draws.T_PE.max() < np.log10(0.2) + 0.11
     assert epi_samples(row, tmp_path / "b1", n=500).size == 500

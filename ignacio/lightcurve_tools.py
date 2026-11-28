@@ -107,7 +107,7 @@ def background_in_band(fitter, energy_band, bin_edges):
     """Background counts per bin, and their 1-sigma error, in one energy band."""
     model = fitter.interpolate_bins(bin_edges[:-1], bin_edges[1:])
     in_band = model.integrate_energy(*energy_band)
-    # Convert the fitted rate (counts/s) to counts per bin ourselves: GDT's own
+    # Convert the fitted rate (counts/s) to counts per bin here: GDT's own
     # .counts uses the exposure of the coarse 1.024 s fit bins, which is wrong
     # for 16 ms bins. This ignores dead time, which is <1% away from the burst.
     widths = np.diff(bin_edges)

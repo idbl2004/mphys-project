@@ -4,20 +4,20 @@ notebook 27 measures BAT precursors (bat_compare.precursors): a spectrum with it
 cut-off power law fitted with chi-squared, and an E_peak quoted only where the cut-off power law earns it.
 
 Burlon et al. fitted the same two models and found that a power law is enough for every precursor (the cut-off doesn't improve the fit at
-3 sigma), so they give no precursor E_peak, and their power-law indices are the check that our spectra agree with theirs. Where they do
+3 sigma), so they give no precursor E_peak, and their power-law indices are the check that my spectra agree with theirs. Where they do
 quote a main pulse's E_peak (in a footnote to their Table 1), the alpha next to it is the cut-off power law's, not a power-law index. That's
-GRB 060714's main pulse from BAT (alpha -1.30, E_peak 41 keV) and the Konus-Wind ones, and there I compare our cut-off power law's index and
+GRB 060714's main pulse from BAT (alpha -1.30, E_peak 41 keV) and the Konus-Wind ones, and there I compare my cut-off power law's index and
 E_peak with theirs instead. Their main pulses of GRB 050820A, 060124 and 061121 come from Konus-Wind. BAT's event data end 16 s into
 050820A's (at 241 s, though the catalogue lists 302 s) and 1 s into 060124's, so those two aren't measured.
 
 The same layer also runs on Li & Mao's (2022) bigger sample (shared/limao2022_precursors.csv), using nothing from their paper except the
-list and where to look (limao). Our rule finds the precursor and the main emission in BAT's light curve, and each gets a power law.
+list and where to look (limao). The zhu2026 rule finds the precursor and the main emission in BAT's light curve, and each gets a power law.
 one_burst does the same for any burst BAT saw, with nothing from a paper at all.
 
 From ignacio/ (all take burst names like GRB050315; with none, every burst of the sample):
     python -m instruments.bat_sample fetch [names]      the files the chain needs, into ~/swift_bat/data (public, HEASARC)
     python -m instruments.bat_sample measure [names]    Burlon et al.'s windows, merged into results/bat_sample/burlon2008.csv
-    python -m instruments.bat_sample limao [names]      Li & Mao's bursts with our windows, merged into results/bat_sample/limao2022.csv
+    python -m instruments.bat_sample limao [names]      Li & Mao's bursts with my windows, merged into results/bat_sample/limao2022.csv
     python -m instruments.bat_sample one GRB211211A     any burst, merged into results/bat_sample/any_bat.csv
 python -m grbtool sample burlon|limao fetch|measure and python -m grbtool GRB211211A --swift run the same things."""
 import sys
@@ -35,7 +35,7 @@ LIMAO = CODE_DIR / "shared" / "limao2022_precursors.csv"
 TRES_BAT = 0.256                # s: these precursors last seconds, so the light curve is binned more coarsely than GBM's
 OUT = CODE_DIR / "results" / "bat_sample"
 HEASARC = "https://heasarc.gsfc.nasa.gov/FTP"
-NINETY = 1.645                  # their errors are 90%; ours are 68%
+NINETY = 1.645                  # their errors are 90%; mine are 68%
 KEV = 1.602176634e-9            # erg
 
 
@@ -109,15 +109,15 @@ def eiso_rest(norm, index, z, seconds, band=(15.0, 150.0)):
 
 
 def against_theirs(row, ours="pl_index"):
-    """Our index against their alpha, in sigma (their 90% errors brought to 68%): the power law's (pl_index) or, where their alpha is the
-    cut-off power law's, ours of the same model (cpl_alpha)."""
+    """My index against their alpha, in sigma (their 90% errors brought to 68%): the power law's (pl_index) or, where their alpha is the
+    cut-off power law's, mine of the same model (cpl_alpha)."""
     theirs = 0.5 * (row["their_alpha_minus"] + row["their_alpha_plus"]) / NINETY
     error = 0.5 * (row[f"{'pl' if ours == 'pl_index' else 'cpl_alpha'}_minus"] + row[f"{'pl' if ours == 'pl_index' else 'cpl_alpha'}_plus"])
     return (row[ours] - row["their_alpha"]) / np.hypot(theirs, error)
 
 
 def epeak_against_theirs(row):
-    """Our cut-off power law's E_peak against their footnote's, in sigma (their 90% errors brought to 68%)."""
+    """My cut-off power law's E_peak against their footnote's, in sigma (their 90% errors brought to 68%)."""
     theirs = 0.5 * (row["their_epeak_minus"] + row["their_epeak_plus"]) / NINETY
     error = row["Ep_plus"] if row["Ep_keV"] < row["their_epeak_keV"] else row["Ep_minus"]
     return (row["Ep_keV"] - row["their_epeak_keV"]) / np.hypot(theirs, error)
@@ -214,9 +214,9 @@ def window_fit(bat, start, stop, label, z):
 
 
 def limao(names=None, tres=TRES_BAT):
-    """Li & Mao's bursts through the BAT pipeline. Our rule (zhu2026) finds the precursor and the main emission in BAT's mask-weighted light
+    """Li & Mao's bursts through the BAT pipeline. The zhu2026 rule finds the precursor and the main emission in BAT's mask-weighted light
     curve, and each one is fitted with a power law (window_fit). Their pulse fits are only used to set the stretch searched (30 s either side of
-    their pulses, inside the event data) and to say whether our precursor is theirs, i.e. whether it overlaps the span of their precursor
+    their pulses, inside the event data) and to say whether my precursor is theirs, i.e. whether it overlaps the span of their precursor
     pulses. One row per burst, and a burst that can't be done keeps its row with the reason in note."""
     spans, info = limao_spans()
     catalogue = B.catalogue()
@@ -255,7 +255,7 @@ def limao(names=None, tres=TRES_BAT):
 
 
 def one_burst(name, z=None, tres=TRES_BAT):
-    """Any burst BAT saw, measured the way Li & Mao's are (limao) but with nothing from a paper. Our rule (zhu2026) runs on BAT's light curve
+    """Any burst BAT saw, measured the way Li & Mao's are (limao) but with nothing from a paper. The zhu2026 rule runs on BAT's light curve
     over all of its event data (around the BAT trigger, if the data have gaps), and the precursor and main emission it finds each get a power
     law. softer_by is the main emission's index minus the precursor's, so it's positive when the precursor is softer, as in notebooks 30 and
     32. Returns the row, which is also merged into results/bat_sample/any_bat.csv."""

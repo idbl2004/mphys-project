@@ -14,7 +14,7 @@ from spectral_fit_tools import (BandLowBreak, channel_mask, cstat, fit_model, lo
 from .bursts import ALL_DETECTORS, event_times
 from .fitting import errors_of, window_data
 
-# Both rate rules were read off GRB 230307A, the only burst here that reaches them, so treat them as a warning and not as a measurement.
+# Both rate rules were read off GRB 230307A, the only burst here that reaches them, so they are a warning, not a measurement.
 TELEMETRY_KCPS = 370.0      # all 14 detectors, 16 ms. The limit is 375 kHz. 16 ms bins reach 378 kcps in 3-7 s and at most 361 kcps elsewhere
 HIGH_RATE_KCPS = 60.0       # any one fitted detector, 16 ms. It flags the same windows as the GBM team's pile-up intervals in GCN 33551
 BIN_WIDTH = 0.016           # s

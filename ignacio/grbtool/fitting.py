@@ -14,7 +14,7 @@ from gdt.core.spectra.functions import Band, BlackBody, Comptonized
 
 from sample_tools import FIT_RANGE_BGO, FIT_RANGE_NAI, power_law
 from spectral_fit_tools import (BandLowBreak, channel_mask, covariance, cstat, energy_flux, fit_model, flux_with_error, make_spectra,
-                                peak_search, profile_error, scaled_starts, window_response)
+                                peak_search, profile_error, scaled_starts, settle_lowbreak, window_response)
 
 FLUX_RANGE = (10.0, 1000.0)     # keV
 USABLE_SIGMA = 5.0              # net counts over the square root of the total, summed over detectors
@@ -107,7 +107,7 @@ class Stages:
             except OutOfTime:
                 self.late.append(name)
                 break
-            if best is None or fit.statistic < best.statistic:
+            if best is None or fit.statistic < best.statistic or np.isnan(best.statistic):
                 best, values = fit, np.array(function.default_values, dtype=float)
         if best is None:
             raise OutOfTime(f"{name}: no start finished in {self.seconds:.0f} s")
@@ -126,6 +126,23 @@ class Stages:
         function.default_values = list(values)
         self.took[name] = time.monotonic() - began
         return best
+
+    def settle(self, name, data, function, fit):
+        """settle_lowbreak on a two-break fit, in the stage's time (at least POLISH_SECONDS), added to the stage's. If it runs out, the
+        fit stays as it was and the stage is noted as late."""
+        began = time.monotonic()
+        best = list(function.default_values)
+        try:
+            with warnings.catch_warnings(action="ignore"), \
+                    time_limit(max(self.seconds - self.took.get(name, 0.0), POLISH_SECONDS)):
+                settled, _ = settle_lowbreak(*data, function, fit)
+            fit = settled                   # only once the time limit is over, so the fit and function's values always go together
+        except OutOfTime:
+            function.default_values = best
+            if name not in self.late:
+                self.late.append(name)
+        self.took[name] = self.took.get(name, 0.0) + time.monotonic() - began
+        return fit
 
     def errors(self, name, data, function, fit, k, **options):
         """The profile-likelihood error, which is NaN on both sides if it runs out of time."""
@@ -152,6 +169,7 @@ def fit_all_models(data, stages=None):
     # the start from Band goes first, because it's the one to have tried if time runs out
     starts = [[A, 2.0, al, al, epk, min(be, -2.05), 2.0, 100.0]] + scaled_starts(lb, *data, lowbreak_shapes(cpl_fit.parameters[1]))
     lb_fit = stages.fit("two_break", data, lb, starts)
+    lb_fit = stages.settle("two_break", data, lb, lb_fit)       # near alpha2 = -2 the minimiser can stop partway down a valley
     pl = power_law()
     pl_fit = stages.fit("pl", data, pl, scaled_starts(pl, *data, PL_SHAPES))
     bb = BlackBody()
@@ -163,15 +181,17 @@ def choose_model(fits):
     """Which model's E_peak to quote: the two-break model if its break is clean and it beats Band by Delta C > 11.8, Band if the
     high-energy tail is needed by Delta C > 9, and otherwise the Comptonized.
 
-    A clean break sits above the bottom of the band and below half of E_peak, with the index below the break off its limits and beta clear
-    of -2. 11.8 is 3 sigma for the extra parameters, the same threshold as in notebook 14. Returns the model and the position of E_peak among
-    its free parameters."""
+    A clean break sits above the bottom of the band and below half of the peak of the model's Band part (its Epeak parameter, not the
+    quoted E_peak, which is the whole model's peak), with both slopes off their limits and beta clear of -2. A slope at its limit means the
+    best fit is on the edge of the shapes the model allows, so its break isn't measured: with alpha2 at -1.99 the nuFnu spectrum is flat
+    above the break, and at +2 it rises as steeply as the model lets it. 11.8 is 3 sigma for the extra parameters, the same threshold as in
+    notebook 14. Returns the model and the position of E_peak among its free parameters."""
     band, band_fit = fits["band"]
     lb, lb_fit = fits["lowbreak"]
     _, cpl_fit = fits["cpl"]
-    eb, a1, _, epk_lb, b_lb = lb_fit.parameters[1:6]
+    eb, a1, a2, epk_lb, b_lb = lb_fit.parameters[1:6]
     clean = (FIT_RANGE_NAI[0] < eb < 0.5 * epk_lb and lb.min_values[2] + 1e-3 < a1 < lb.max_values[2] - 1e-3
-             and b_lb < -2.01 and cstat(band_fit) - cstat(lb_fit) > TWO_BREAK_DC)
+             and lb.min_values[3] + 1e-3 < a2 < lb.max_values[3] - 1e-3 and b_lb < -2.01 and cstat(band_fit) - cstat(lb_fit) > TWO_BREAK_DC)
     if clean:
         return "lowbreak", 4
     if cstat(cpl_fit) - cstat(band_fit) > MEASURED_DC and band_fit.parameters[3] < -2.01:

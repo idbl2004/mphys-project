@@ -1,4 +1,4 @@
-"""The MVT of a window from Rodrigo's Haar code, imported as it is from his repository, plus what tells you how far to trust it.
+"""The MVT of a window from Rodrigo's Haar code, imported as it is from his repository, plus how far to trust it.
 
 The conventions are his and Bala et al.'s (2026): 8-900 keV, NaI only, Poisson resamples with errors sqrt(counts), 300 realisations with
 seed 2026, a first-order background, and SNR_MVT = the highest counts in a bin of width tau / sqrt(background rate x tau). The class

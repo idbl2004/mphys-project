@@ -13,7 +13,7 @@ it grows with the square of the rate.
 The burst's own spectrum also changes with time, so a hardening in one
 detector proves nothing. The idea here is to compare detectors: all NaI
 see the same burst at different rates (na ~2.5x n8), and pile-up grows
-with rate. For each NaI we take a spectral indicator divided by the same
+with rate. I take, for each NaI, a spectral indicator divided by the same
 indicator in n8 (the quietest), normalised to 1 in a reference stretch
 where rates are moderate. BGO b1 is left out: its response differs from
 a NaI's even more.
@@ -115,7 +115,7 @@ for det in [REFERENCE_DET] + TEST_DETS:
 
 
 def indicator(det, name, sel):
-    """Indicator from counts summed over the selected bins (robust at low counts)."""
+    """Indicator from counts summed over the selected bins (summing first keeps it usable at low counts)."""
     num, num_var, den, den_var = parts[det][name]
     return ratio(num[sel].sum(), np.sqrt(num_var[sel].sum()),
                  den[sel].sum(), np.sqrt(den_var[sel].sum()))

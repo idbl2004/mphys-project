@@ -191,7 +191,7 @@ def spectrum(bat, start, stop, label):
 
 
 def against_archive(bat, product="bevas"):
-    """Our spectrum and response for the window of one of the archive pipeline's spectra (bevas: the pipeline's main interval, bevps:
+    """My spectrum and response for the window of one of the archive pipeline's spectra (bevas: the pipeline's main interval, bevps:
     the peak), set against theirs: ratio of total rates, largest channel difference in sigma, largest error ratio, response ratio."""
     archive_pha, archive_rsp = bat.file("bat", f"{product}.pha.gz"), bat.file("bat", f"{product}.rsp.gz")
     with fits.open(archive_pha) as f:

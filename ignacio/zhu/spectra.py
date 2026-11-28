@@ -1,4 +1,4 @@
-"""The E_peak of each episode measured two ways on the same spectra: their five models chosen by BIC, and our rule.
+"""The E_peak of each episode measured two ways on the same spectra: their five models chosen by BIC, and my rule.
 
 Their way follows Zhu et al. 2025 (section 2.3) and 2026 (section 2.2). NaI 10-900 keV without 30-40 keV, around the iodine K edge at
 33 keV. BGO 0.3-40 MeV, or 0.3-10 MeV for a precursor. PGSTAT. Five models: Band, CPL, Band+BB, CPL+BB and PL+BB. The chosen model is the
@@ -8,7 +8,7 @@ so it can't return NaN, see safe_pgstat), and give the chosen model's E_peak a p
 every free parameter has a finite error from the covariance and sits away from its limits, and the amplitudes, E_peak and kT are known
 to better than 100%.
 
-Our way is grbtool.fitting.fit_window, the rule from notebook 14: Comptonized, Band or a two-break Band, chosen by Delta C, with NaI
+Mine is grbtool.fitting.fit_window, the rule from notebook 14: Comptonized, Band or a two-break Band, chosen by Delta C, with NaI
 8-900 keV, BGO 0.2-40 MeV and PSTAT. It runs as fit_window_ours, which is the same steps except that an error search that stops without an
 answer gives a NaN error and a flag instead of losing the whole window (this happened in GRB 090618's main emission). Both ways run in the
 same worker on the same source and background spectra, so a difference between the two E_peaks comes from the model choice and the
@@ -113,7 +113,7 @@ def _with_blackbody(base_values, bb_amplitude):
 
 
 def constrained(function, fit, scale):
-    """Our reading of "all parameters well constrained": finite errors, away from the limits, scale parameters to better than 100%."""
+    """My reading of "all parameters well constrained": finite errors, away from the limits, scale parameters to better than 100%."""
     err = errors_of(fit)
     values = np.asarray(fit.parameters, float)
     free = np.flatnonzero(function.free)
@@ -260,7 +260,7 @@ class SafeStages(Stages):
 
 
 def fit_window_ours(burst, window, spectra, seed=1, minutes=5.0):
-    """Our rule on one window: grbtool.fitting.fit_window line for line, with SafeStages in place of Stages, so a failed error search
+    """My rule on one window: grbtool.fitting.fit_window line for line, with SafeStages in place of Stages, so a failed error search
     leaves the fits and gives a NaN error with the flag error_search_failed. Returns the same row as fit_window."""
     data = window_data(burst, window, spectra)
     phas, baks, _, _ = data
@@ -349,7 +349,7 @@ def _worker(i):
 
 
 def fit_episodes(burst, windows, workers=1, minutes=10.0, ways=("ours", "zhu")):
-    """The table of fits for every window (label PE, ME, EE or WE), our rule and/or their way. The spectra are built once and shared with
+    """The table of fits for every window (label PE, ME, EE or WE), my rule and/or their way. The spectra are built once and shared with
     the workers by forking."""
     spectra, _ = all_spectra(burst, windows)
     _SHARED.update(burst=burst, windows=windows, spectra=spectra, minutes=minutes, ways=tuple(ways))

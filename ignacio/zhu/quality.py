@@ -86,7 +86,7 @@ def timing_status(row, quantity):
 
 
 def epeak_status(row, label, way="ours"):
-    """The status of a spectrum's E_peak: measured, limit (our rule: not measured, with its 90% interval), unusable, unconstrained,
+    """The status of a spectrum's E_peak: measured, limit (my rule: not measured, with its 90% interval), unusable, unconstrained,
     missing (no such episode) or not_fitted (their way isn't fitted on the project mode's windows)."""
     if _episode_missing(row, label):
         return "missing"

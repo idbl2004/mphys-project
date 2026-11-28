@@ -1,9 +1,9 @@
-"""Coppin et al.'s precursors against ours, and the precursor's spectrum against its main emission, for any set of measured bursts.
+"""Coppin et al.'s precursors against mine, and the precursor's spectrum against its main emission, for any set of measured bursts.
 
-table(root, triggers) gives one row per burst: Coppin et al.'s first precursor (in times from the GBM trigger), ours under the zhu2026 rule
-(found or not, and its edges), whether the two start together, and our E_peak of the precursor and of the main emission with their
+table(root, triggers) gives one row per burst: Coppin et al.'s first precursor (in times from the GBM trigger), mine under the zhu2026 rule
+(found or not, and its edges), whether the two start together, and my E_peak of the precursor and of the main emission with their
 status. Two precursor starts count as agreeing when they differ by less than STARTS_AGREE_S or two light-curve bins, whichever is bigger.
-Their Bayesian blocks and ours run on different light curves (theirs on all the NaI with 1000 s of background, ours on the catalogue's NaI
+Their Bayesian blocks and mine run on different light curves (theirs on all the NaI with 1000 s of background, mine on the catalogue's NaI
 at the bin from coppin.sample.tres_rule), so a block edge can easily move by a bin or two."""
 import numpy as np
 import pandas as pd
@@ -56,7 +56,7 @@ def table(root=RESULTS, names=None):
 
 
 def summary(t):
-    """Counts: precursors found by our rule, starts that agree, E_peak measured."""
+    """Counts: precursors found by my rule, starts that agree, E_peak measured."""
     found = t[t.found]
     return dict(bursts=len(t), found=int(t.found.sum()), starts_agree=int(found.starts_agree.sum()),
                 median_abs_delta_start_s=float(found.delta_start_s.abs().median()) if len(found) else np.nan,
@@ -75,9 +75,9 @@ def trigger_met(name, trigger):
 
 
 def windows(root=RESULTS, mode="zhu2026"):
-    """The precursor and main-emission windows of every Coppin burst in which our rule finds a precursor, one row per window: the burst,
+    """The precursor and main-emission windows of every Coppin burst in which my rule finds a precursor, one row per window: the burst,
     its trigger and trigger time (MET), the label, the edges from the trigger, the light-curve bin, the NaI summed and any flags. With these
-    the MVT can be measured on exactly the windows of our E_peak."""
+    the MVT can be measured on exactly the windows of my E_peak."""
     import json
     from zhu.io import states
     sample = pd.read_csv(SHARED / "coppin_sample.csv", comment="#", index_col=0)

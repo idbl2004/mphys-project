@@ -198,7 +198,7 @@ def apply():
 def refits(workers=3):
     """The 30-minute refits (zhu.refit, results/time_limit_check/refits.csv) brought in line too. Before 27 Nov they kept only the
     two-break fit's Epeak parameter, not its shape, so where the refit's model is the two-break one the window is fitted again with the
-    code as it is now (our rule only; their way's refit stays as it was) and its new_* values replaced. Where the batch's own model is
+    code as it is now (my rule only; their way's refit stays as it was) and its new_* values replaced. Where the batch's own model is
     the two-break one, old_* (copied from the batch when the refits ran) are read again from the batch tables, so run apply first."""
     from .refit import MODES, _refit_burst
     path = CODE_DIR / "results" / "time_limit_check" / "refits.csv"

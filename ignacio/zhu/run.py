@@ -14,7 +14,7 @@ One burst goes through five stages. Each one writes its own files in results/zhu
 - errors: every mode again on 40 light curves simulated from the blocks (realisations.csv);
 - resolutions: every mode at half and twice their Tres (resolutions.csv);
 - lags: tau32 and tau42 of each mode's episodes, with a window shared by two modes measured once (lags.csv);
-- spectra: each mode's PE and ME, their way and our rule for zhu2026 and zhu2025 and our rule alone for project, with a shared window
+- spectra: each mode's PE and ME, their way and my rule for zhu2026 and zhu2025 and my rule alone for project, with a shared window
   fitted once (spectra_zhu2026.csv, spectra_zhu2025.csv, spectra_project.csv).
 A stage whose files are already there is skipped, so a stopped batch loses at most the stage it was in. When the episodes are made again,
 every later file and stage record goes with them. A burst that can't be measured (no data, no usable response, or emission before the data
@@ -55,7 +55,7 @@ LATER_FILES = ("realisations.csv", "resolutions.csv", "lags.csv", "spectra_zhu20
 
 
 def read_sample(groups=None):
-    """The bursts we measure (written by catalogue.build_sample), in the order of GROUPS, optionally only some groups."""
+    """The bursts I measure (written by catalogue.build_sample), in the order of GROUPS, optionally only some groups."""
     sample = pd.read_csv(SAMPLE, comment="#", index_col=0)
     groups = groups or GROUPS
     sample = sample[sample.reason.isin(groups)]
@@ -262,9 +262,9 @@ def stage_lags(record, burst, out):
 
 
 def stage_spectra(record, burst, out, workers):
-    """Spectra of each mode's PE and ME (and of the 2025 bursts' EE and WE if WITH_EE_WE is set). Their way and our rule run on the
-    zhu2026 and zhu2025 windows, and only our rule on the project windows (WAYS). A window is fitted once per run: a mode whose window is
-    exactly one that was already fitted copies that row (for the project mode, only our rule's part). Nothing is taken from an earlier run. The
+    """Spectra of each mode's PE and ME (and of the 2025 bursts' EE and WE if WITH_EE_WE is set). Their way and my rule run on the
+    zhu2026 and zhu2025 windows, and only my rule on the project windows (WAYS). A window is fitted once per run: a mode whose window is
+    exactly one that was already fitted copies that row (for the project mode, only my rule's part). Nothing is taken from an earlier run. The
     intervals at the telemetry limit are cut out of each window, and a window that lies completely inside them gets a row with no fit and the
     flag window_inside_bad_interval. t_start and t_stop are the episode's window, and pieces_s are the stretches actually fitted."""
     from .spectra import fit_episodes

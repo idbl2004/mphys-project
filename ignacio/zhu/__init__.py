@@ -14,7 +14,7 @@ The modules, roughly in the order a burst goes through them:
 - episodes: the Bayesian blocks, the episode rule in three modes (zhu2025, zhu2026, project), the MVT with its error, and the rule run
   again on simulated light curves and at other time bins.
 - lags: spectral lags in their bands, with the time resolution picked by a written rule and a check on a known shift.
-- spectra: their five models and BIC choice, next to our rule, on the same spectra.
+- spectra: their five models and BIC choice, next to my rule, on the same spectra.
 - quality: what each flag means, and the status (measured, limit, lower limit, unstable...) that every quoted number carries.
 - run: one burst from the data to its tables, a batch that can be stopped and restarted, and the downloads.
 - refit: fits run again with more time, or on other windows, and the GBM catalogue's own fits repeated.

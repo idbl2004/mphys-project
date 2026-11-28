@@ -43,7 +43,7 @@ def test_the_sample_is_their_table():
 
 
 def test_a_curved_fit_is_compared_with_our_curved_fit():
-    """Where they quote E_peak, their alpha is the cut-off power law's: ours of the same model is compared, and the E_peaks."""
+    """Where they quote E_peak, their alpha is the cut-off power law's: mine of the same model is compared, and the E_peaks."""
     pl, cpl = fits(-2.04, 0.04, 12.0, alpha=-1.25, ep=42.4, ep_err=(3.7, 3.5))
     row = dict(S.classify(pl, cpl), their_alpha=-1.30, their_alpha_minus=0.47, their_alpha_plus=0.47, their_epeak_keV=41.0,
                their_epeak_minus=8.5, their_epeak_plus=8.5)

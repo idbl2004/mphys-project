@@ -11,7 +11,7 @@ batch's time for each model and for the error search.
     python -m zhu.pg_refits apply           the new values written into the tables, the tables as they were kept in
                                             results/time_limit_check/pg_backup/
 
-apply changes only the fields of their way (the zhu_ columns from zhu_channels on, and seconds_zhu) in those rows. Our rule uses PSTAT,
+apply changes only the fields of their way (the zhu_ columns from zhu_channels on, and seconds_zhu) in those rows. My rule uses PSTAT,
 so its fields are left as they were, as is every other line and field, byte for byte, except where a refit needs a column its table
 lacked (GRB 190901A's main emission now chooses PL+BB, so its row names the model whose E_peak is quoted beside it): that column is
 added where the batch puts it, empty in the other rows.

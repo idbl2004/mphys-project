@@ -57,6 +57,8 @@ def delay_limits(ours, z=None):
 
 
 def light_size_km(dt, z=None, gamma=1.0):
-    """The largest size (km) a region varying on observed time dt (s) can have: 2 Gamma^2 c dt / (1+z), or c dt / (1+z) for Gamma = 1."""
+    """For gamma = 1, the largest size (km) a region at rest varying on observed time dt (s) can have, c dt / (1+z). For an outflow moving
+    towards us with Lorentz factor gamma the observed times are compressed, and 2 gamma^2 c dt / (1+z) is instead the largest distance from
+    the engine at which the emission can be made (the patch that can be seen is about gamma c dt / (1+z) across)."""
     factor = 1.0 if gamma == 1.0 else 2.0 * gamma**2
     return factor * C_KM_S * np.asarray(dt, float) / (1.0 + (0.0 if z is None else np.asarray(z, float)))

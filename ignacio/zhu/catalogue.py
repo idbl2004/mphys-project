@@ -1,4 +1,4 @@
-"""Their tables, the sample we measure, their index EPI, and redshifts."""
+"""Their tables, the sample I measure, their index EPI, and redshifts."""
 import html
 import re
 from pathlib import Path

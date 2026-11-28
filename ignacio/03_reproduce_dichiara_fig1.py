@@ -12,7 +12,7 @@ Detectors
 The paper uses NaI n6, n8, na and BGO b1, but does not say which of them
 go into each band.
 - Soft band: NaI only. BGO channels start at ~150 keV, so b1 has nothing
-  in 7-99 keV (GDT raises an error if you ask it to).
+  in 7-99 keV (GDT raises an error if asked to).
 - Hard band: all four. The edges 883 and 38367 keV are b1 channel
   boundaries (channels 20-123), so the band is defined from b1. On its
   own b1 peaks at ~450 cts/bin at 1.83 s, well below the ~600 in the

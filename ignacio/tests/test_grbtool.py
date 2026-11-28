@@ -86,7 +86,7 @@ def test_no_bad_interval_below_the_limit():
 
 def fake_fits(c_band, c_cpl, c_lb, band=(1.0, 300.0, -1.0, -3.0), lb=(1.0, 40.0, -0.5, -1.5, 300.0, -3.0)):
     fit = lambda c, p: SimpleNamespace(statistic=c / 2.0, parameters=np.array(p))
-    limits = SimpleNamespace(min_values=[0, 0, -1.9], max_values=[0, 0, 2.0])
+    limits = SimpleNamespace(min_values=[0, 0, -1.9, -1.99], max_values=[0, 0, 2.0, 2.0])
     return dict(band=(None, fit(c_band, band)), cpl=(None, fit(c_cpl, (1.0, 300.0, -1.0))), lowbreak=(limits, fit(c_lb, lb)))
 
 
@@ -97,6 +97,10 @@ def test_the_model_rule():
     # a break below the bottom of the band, or a slope at its limit, isn't a clean break however good the fit
     assert choose_model(fake_fits(500.0, 520.0, 480.0, lb=(1.0, 5.0, -0.5, -1.5, 300.0, -3.0)))[0] == "band"
     assert choose_model(fake_fits(500.0, 520.0, 480.0, lb=(1.0, 40.0, -1.9, -1.5, 300.0, -3.0)))[0] == "band"
+    # the slope above the break counts too: at -1.99 nuFnu is flat above the break, at +2 the fit is a bump the model can't make narrower
+    assert choose_model(fake_fits(500.0, 520.0, 480.0, lb=(1.0, 40.0, -0.5, -1.99, 300.0, -3.0)))[0] == "band"
+    assert choose_model(fake_fits(500.0, 520.0, 480.0, lb=(1.0, 40.0, -0.5, 2.0, 300.0, -3.0)))[0] == "band"
+    assert choose_model(fake_fits(500.0, 520.0, 480.0, lb=(1.0, 40.0, -0.5, -1.98, 300.0, -3.0))) == ("lowbreak", 4)
     # beta at its limit means Band's peak isn't a peak
     assert choose_model(fake_fits(500.0, 520.0, 499.0, band=(1.0, 300.0, -1.0, -2.0)))[0] == "cpl"
 

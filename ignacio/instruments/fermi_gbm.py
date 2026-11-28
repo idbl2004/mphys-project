@@ -60,7 +60,7 @@ def episodes(gbm, tres, mode="zhu2026", name=""):
 
 
 def spectrum(gbm, start, stop, label="ME", bad_intervals=None, ways=("ours", "zhu"), minutes=None):
-    """Fits of one window, with the stretches inside bad_intervals cut out: our rule (power law, Comptonized, Band, blackbody and the
+    """Fits of one window, with the stretches inside bad_intervals cut out: my rule (power law, Comptonized, Band, blackbody and the
     two-break model, chosen by Delta C) and their way (PGSTAT, lowest BIC), one row per window, just as the batch writes it. By default it
     makes the batch's own choices: the intervals where the summed rate reaches GBM's telemetry limit (worked out the way the batch does, which
     means reading the photons again) and the batch's time for each slow fitting step (zhu.run.SPECTRUM_MINUTES)."""

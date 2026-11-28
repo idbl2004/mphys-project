@@ -3,7 +3,7 @@ uncertainty.
 
 collect(mode) reads every results/zhu/<burst>/ folder (run.py lists the files) into one row per burst for one episode mode. The row holds
 the episodes, the spread of each number over the burst's simulated light curves, the numbers at half and twice their Tres, and the lags
-and spectra measured on that mode's own windows (their way and our rule for zhu2026 and zhu2025, our rule for project). A lag or a
+and spectra measured on that mode's own windows (their way and my rule for zhu2026 and zhu2025, my rule for project). A lag or a
 spectrum is only read if its window is exactly the mode's window. against_theirs() puts their nine numbers next to mine. epi_samples()
 draws EPI from my measurement: the precursor's times move together, the way they do in one simulated light curve, and E_p,ME is drawn
 from its profile-likelihood interval. write_table() writes the final table with a quality status on every number (quality.py)."""
@@ -38,7 +38,7 @@ def _same_window(row, span):
 
 
 def way_of(mode):
-    """Which E_peak goes with an episode mode: their way for their modes, our rule for ours."""
+    """Which E_peak goes with an episode mode: their way for their modes, my rule for the project mode."""
     return "ours" if mode == "project" else "zhu"
 
 
@@ -166,7 +166,7 @@ def collect(mode="zhu2026", root=RESULTS, names=None):
 
 
 def against_theirs(ours, table):
-    """Each of their nine numbers beside ours. Times and E_p are compared in dex (log10 ours/theirs), lags in ms (ours minus theirs)."""
+    """Each of their nine numbers beside mine. Times and E_p are compared in dex (log10 mine/theirs), lags in ms (mine minus theirs)."""
     both = ours.join(table[THEIR_NUMBERS + ["Type", "EPI"]].add_prefix("their_"), how="left")
     out = pd.DataFrame(index=both.index)
     out["Type"] = both.their_Type
@@ -181,7 +181,7 @@ def against_theirs(ours, table):
 
 
 def epi_samples(row, folder, n=4000, way="zhu", seed=11):
-    """EPI drawn from our measurement of one burst. way='zhu' uses E_p,ME from their model choice, and 'ours' from our rule.
+    """EPI drawn from my measurement of one burst. way='zhu' uses E_p,ME from their model choice, and 'ours' from my rule.
 
     The durations and MVT of the precursor come from the burst's own light curve, moved by the deviations that one simulated realisation
     shows from the median of all of them (in log10), so the three move together. E_p,ME is drawn from a two-piece normal with its profile
@@ -220,7 +220,7 @@ def _timing_deviations(folder, mode, columns, n, rng):
 
 
 def epi_summary(ours, root=RESULTS, way="zhu"):
-    """EPI from our numbers for every burst: the value from the measurement itself, the 16th and 84th percentiles of the draws, and the
+    """EPI from my numbers for every burst: the value from the measurement itself, the 16th and 84th percentiles of the draws, and the
     chance of lying above their line."""
     rows = []
     for name, row in ours.iterrows():
@@ -241,7 +241,7 @@ def input_draws(row, folder, n=2000, seed=13):
     The timing numbers move together. Each draw takes the deviations from the median that one simulated light curve shows, and only light
     curves in which every timing number the burst has was found are used, because a light curve that lost the precursor says nothing about
     the precursor's spread. The E_peaks are drawn from two-piece normals in log10 with their profile errors (draw_two_piece). E_p,ME is their
-    way for their modes and our rule for the project mode, and E_p,PE is drawn only where our rule counts it as measured. A number that can't
+    way for their modes and my rule for the project mode, and E_p,PE is drawn only where my rule counts it as measured. A number that can't
     be drawn (missing, no error, or too few complete light curves) is left out, and a law that needs it skips the burst. Returns a DataFrame
     with n rows."""
     rng = np.random.default_rng(seed)
@@ -298,7 +298,7 @@ def write_table(ours, path):
         out.loc[unfinished, column] = ours.loc[unfinished, "status"]
     header = ("# Zhu et al.'s bursts measured again (ignacio/zhu, notebooks 23-25). Times in s from the trigger; _p16/_p84 are the 16th and 84th\n"
               "# percentiles over 40 light curves simulated from each burst's blocks. E_peak in keV with profile-likelihood errors, their way (their\n"
-              "# models, BIC, PGSTAT, their energy ranges) and by our rule (notebook 14). Ep_PE_95_low/high: the one-sided 95% limits of the Comptonized\n"
+              "# models, BIC, PGSTAT, their energy ranges) and by my rule (notebook 14). Ep_PE_95_low/high: the one-sided 95% limits of the Comptonized\n"
               "# E_peak where the precursor's E_peak isn't measured. Lags in ms, soft behind hard; _cut_ms with both bands cut at the window.\n"
               "# EPI from E_p,ME their way; p16/p84 and P_EPI_above_6.2 from 4000 draws (features.epi_samples). *_status: see zhu/quality.py.\n")
     with open(path, "w") as f:
@@ -332,8 +332,8 @@ def detector_test(names, table, out_path):
 
 
 def boundary_cause(name, row, table, root=RESULTS):
-    """Why our precursor or gap differs from theirs, sorted from what the rule recorded and the saved blocks: no precursor, other gap
-    (their gap matches another of our long quiet dips within 20%), same gap other start, edge, or other."""
+    """Why my precursor or gap differs from theirs, sorted from what the rule recorded and the saved blocks: no precursor, other gap
+    (their gap matches another of my long quiet dips within 20%), same gap other start, edge, or other."""
     import re
     flags = str(row.get("flags", ""))
     if not np.isfinite(row.get("T100_PE", np.nan)):
@@ -352,9 +352,9 @@ def boundary_cause(name, row, table, root=RESULTS):
 
 
 def paper_vs_ours(ours, table, root=RESULTS):
-    """One row per burst and number: their value, ours (zhu2026 episodes, E_p their way, lags cut at the window), the difference (dex for
-    times and E_p, ms for lags), our 68% interval, whether they agree (theirs inside our interval, or within 0.05 dex / 1 sigma of a lag),
-    our number's status, and the known reason when they don't."""
+    """One row per burst and number: their value, mine (zhu2026 episodes, E_p their way, lags cut at the window), the difference (dex for
+    times and E_p, ms for lags), my 68% interval, whether they agree (theirs inside my interval, or within 0.05 dex / 1 sigma of a lag),
+    my number's status, and the known reason when they don't."""
     rows = []
     for name, r in ours.iterrows():
         cause = None

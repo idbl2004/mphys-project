@@ -18,7 +18,7 @@ parser.add_argument("--zhu", action="store_true", help="Zhu et al.'s rules inste
                     "and how soft and fast the precursor is (results/any/)")
 parser.add_argument("--tres", type=float, help="the light-curve bin in ms: with --zhu instead of the one the peak-flux rule gives, with --swift instead "
                     "of 256 ms (right for the Swift samples' long precursors; a merger-like one needs a finer bin)")
-parser.add_argument("--swift", action="store_true", help="Swift/BAT instead, for a burst BAT saw: our rule on BAT's light curve and a power law in each episode")
+parser.add_argument("--swift", action="store_true", help="Swift/BAT instead, for a burst BAT saw: the zhu2026 rule on BAT's light curve and a power law in each episode")
 parser.add_argument("--trigger", help="GBM trigger like bn180728728, if the name isn't enough")
 parser.add_argument("--z", type=float, help="redshift, for the energetics")
 parser.add_argument("--detectors", nargs="+", help="instead of the catalogue's")

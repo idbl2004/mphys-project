@@ -10,7 +10,7 @@ import warnings
 from pathlib import Path
 
 import numpy as np
-from scipy.optimize import brentq
+from scipy.optimize import brentq, minimize_scalar
 from gdt.core.pha import Pha, Bak
 from gdt.core.data_primitives import EnergyBins
 from gdt.core.binning.unbinned import bin_by_edges
@@ -447,3 +447,79 @@ def peak_search(function):
     if lowbreak_from_peak(form.default_values) is None:
         return function, peak / best[4]
     return form, 1.0
+
+
+SETTLE_BELOW = -1.0                                 # a two-break fit with alpha2 below this is also fitted along alpha2 held fixed
+SETTLE_ALPHA2 = -2.0 + np.geomspace(0.01, 1.0, 12)  # the values it is held at: -1.99 to -1, closest together near -2
+SETTLE_XTOL = 1e-3                                  # how closely the bottom between two of them is then found, in alpha2
+
+
+def settle_lowbreak(phas, baks, rsps, masks, function, fit):
+    """A BandLowBreak fit taken to the bottom of the valley near alpha2 = -2, wherever along it the bottom is.
+
+    Near alpha2 = -2 the Epeak parameter, (2 + alpha2) E0, and alpha2 trade off along a long, narrow valley in which E0, where the spectrum
+    cuts off, hardly moves, and the minimisers can't follow it. GDT's gradient steps alpha2 by 1%, which changes 2 + alpha2 by 10-40% there,
+    and below -1.98 the step reaches past -2, where the model isn't defined and every channel drops out of the statistic, so C reads 0 and
+    the gradient always points at the limit. A fit can stop anywhere along the valley or be pulled onto the limit from a minimum inside it,
+    and a fit freed at the limit stays there. The valley is flat enough that a fit can also stop well above it: GRB 090131A's main emission
+    stopped at alpha2 -1.48 with the bottom at -1.73, 2.0 lower in C. With alpha2 held fixed the fits behave. So when alpha2 is below
+    SETTLE_BELOW, the model is fitted with alpha2 held at each value of SETTLE_ALPHA2, going out from the fit's own alpha2 both ways, each
+    held fit started from the one before it and from the fit itself (E0 kept in both). If the lowest of them is lower in C than the fit, the
+    bottom of the held fits is then found between its two neighbours (the fit's own alpha2 counts as one) to SETTLE_XTOL in alpha2, by
+    Brent's method on the held fits, and the model is freed from there with L-BFGS-B, which only goes downhill. Freeing it seldom moves
+    alpha2, for the same reason the fit stopped, so without the search between the values the fit would end on one of them. That matters
+    because the valley can be flat enough that whether the break counts as clean changes along it: in GRB 090131A's main emission the held
+    fit at -1.72 is only 0.008 above the bottom (at -1.73) in C, and the break counts as clean at the bottom but not there, where the lower
+    slope is on its limit. If the freed fit ends lower in C than the fit, it is the best fit; if not, the fit comes back as it was. In GRB
+    211211A's 27-66 s the fit from 49 starts stopped at C 813.4 with alpha2 -1.81, and the held fits fall steadily to 805.9 at the limit.
+    Returns the fit and whether it moved; function holds the best values afterwards, as after fit_model.
+    """
+    best = list(function.default_values)
+    if not best[3] < SETTLE_BELOW:
+        return fit, False
+
+    def held_at(values, alpha2):
+        start = list(values)
+        start[3] = alpha2
+        start[4] = max((2.0 + alpha2) * values[4] / max(2.0 + values[3], 1e-3), 1.01 * function.min_values[4])
+        return start
+
+    held = type(function)()
+    held.free = list(function.free)
+    held.free[3] = False
+    scan = []
+    towards_limit = sorted((a for a in SETTLE_ALPHA2 if a < best[3] - 1e-9), reverse=True)
+    away_from_it = sorted(a for a in SETTLE_ALPHA2 if a > best[3] + 1e-9)
+    for path in (towards_limit, away_from_it):
+        previous = best
+        for alpha2 in path:
+            starts = [held_at(previous, alpha2)] + ([held_at(best, alpha2)] if previous is not best else [])
+            c = cstat(fit_model(phas, baks, rsps, masks, held, starts, polish=True))
+            previous = list(held.default_values)
+            if np.isfinite(c):
+                scan.append((c, previous))
+    if scan and min(c for c, _ in scan) < cstat(fit) - 1e-6:
+        profile = sorted(scan + [(cstat(fit), best)], key=lambda s: s[1][3])
+        i = min(range(len(profile)), key=lambda j: profile[j][0])
+        lo, hi = profile[max(i - 1, 0)][1][3], profile[min(i + 1, len(profile) - 1)][1][3]
+        found = [profile[i]]
+
+        def held_c(alpha2):
+            nearest = min(profile, key=lambda s: abs(s[1][3] - alpha2))[1]
+            starts = [held_at(nearest, alpha2)] + ([held_at(profile[i][1], alpha2)] if nearest is not profile[i][1] else [])
+            c = cstat(fit_model(phas, baks, rsps, masks, held, starts, polish=True))
+            if not np.isfinite(c):
+                return profile[i][0] + 1e3          # a held fit that failed is never the bottom
+            found.append((c, list(held.default_values)))
+            return c
+
+        minimize_scalar(held_c, bounds=(lo, hi), method="bounded", options={"xatol": SETTLE_XTOL})
+        lowest = min(found, key=lambda s: s[0])[1]
+        freed = type(function)()
+        freed.free = list(function.free)
+        new = fit_model(phas, baks, rsps, masks, freed, [lowest], method="L-BFGS-B", polish=True)
+        if cstat(new) < cstat(fit) - 1e-6:
+            function.default_values = list(freed.default_values)
+            return new, True
+    function.default_values = best
+    return fit, False
