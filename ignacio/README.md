@@ -99,7 +99,7 @@ each with its own implementation, since the two record and calibrate photons dif
 | `27_bat_check.ipynb` | the BAT chain against the catalogue; episode edges from BAT against GBM's; the precursors in BAT's band against what GBM's fits predict there |
 | `00_demonstration.ipynb` | the whole project once, in order, on one burst and then on the sample, every step calling the package or reading a saved table |
 
-## More samples and checks (`coppin/`, notebooks 29-34)
+## More samples and checks (`coppin/`, notebooks 29-35)
 
 | Module | What it does |
 |---|---|
@@ -109,6 +109,7 @@ each with its own implementation, since the two record and calibrate photons dif
 | `zhu/peaks.py` | the saved batch's two-break E_peaks quoted as the whole model's nuFnu peak, worked out from each row's own parameters, with the peak's own profile-likelihood error |
 | `zhu/pg_refits.py` | their way fitted again on the four windows whose PGSTAT met the case where GDT's returns NaN (see `zhu.spectra.safe_pgstat`) |
 | `zhu/clean_break.py` | the saved batch brought in line with the clean-break test as it is now (both slopes off their limits, every two-break fit settled near alpha2 = -2): the windows whose choice changes, found from the saved fits and fitted again with the batch's setup, and the 30-minute refits of 33 made again where they need it |
+| `epeak_flux.py` | log E_peak against log flux through one burst's own windows, by maximum likelihood with an intrinsic scatter, and how far its precursor sits from that line at its own flux |
 | `grbtool/samples.py` | one way in: `python -m grbtool sample zhu\|coppin\|burlon\|limao ...`, and `python -m grbtool <burst> --zhu` or `--swift` for one burst measured the way the samples were |
 
 | Notebook | What it shows |
@@ -119,6 +120,7 @@ each with its own implementation, since the two record and calibrate photons dif
 | `32_swift_li_mao.ipynb` | Li & Mao's 52 Swift bursts through the same BAT chain |
 | `33_checks_on_epeak.ipynb` | the fits' time limit, GRB 160625B against the papers that measured it, my fits against the GBM catalogue's, and the confirmed bursts whose precursor E_peak is only bounded |
 | `34_grb211211a_gompertz_slices.ipynb` | GRB 211211A's two slices that don't match Gompertz et al. (2-4 and 8-10 s): not the response files or their energy ranges, and about half of the gap is the peak trading off against the high-energy tail |
+| `35_epeak_against_flux.ipynb` | whether a precursor is soft only because it's faint: GRB 230307A's sits 0.44 +/- 0.09 dex below its main emission's E_peak-flux line at its own flux, GRB 211211A's on its burst's own |
 
 29 needs `python -m coppin sample`, `prefetch` and `batch` first; 30 and 32 need `python -m instruments.bat_sample fetch`, `measure` and
 `limao`; 33 reads `python -m zhu.refit late --run` and `python -m zhu.refit catalogue` (the first about 14 hours on three cores). Two fixes
@@ -127,7 +129,7 @@ an hour of fitting in all) and `python -m zhu.pg_refits run` and `apply` (four w
 Nov: `python -m zhu.clean_break screen`, `run`, `apply` and `late` (513 windows checked in about an hour and a quarter on five cores; 9
 windows of 6 bursts fitted again, written into 16 rows, then two of the 30-minute refits). The rows `apply` rewrites keep the batch's
 `code_version`; `results/time_limit_check/clean_break.csv` holds each refit with its own. 34 reads GRB 211211A's GBM data, like 14 and 16,
-and takes about a minute.
+and takes about a minute. 35 reads only the E_peak tables in `shared/` (from 12, 14 and 15) and takes a few seconds.
 
 ## Reproducing the results
 
@@ -187,7 +189,7 @@ From `ignacio/`, with the time each took on this laptop (i7-1255U, 12 threads, 7
 4. BAT: `python -m instruments.bat_data caldb`, `catalogue`, `match` and `fetch` (once), then
    `python -m instruments.bat_compare validate <BAT names>` (about 2 hours for 15 bursts, mostly the responses made every 5 s during slews),
    `episodes <names>` and `precursors <names>` (about 20 minutes together for 19 bursts), and notebook 27.
-5. `python -m pytest tests -q`: 185 tests in about 8 minutes; `-m "not slow"` leaves out the ten slow ones (two spectral refits, an
+5. `python -m pytest tests -q`: 189 tests in about 8 minutes; `-m "not slow"` leaves out the ten slow ones (two spectral refits, an
    error search and three settled fits on simulated two-break spectra, the batch's episodes of one burst and three runs of the BAT chain).
 
 ### Rodrigo's MVT (Chandra)
