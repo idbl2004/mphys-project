@@ -120,7 +120,7 @@ each with its own implementation, since the two record and calibrate photons dif
 | `32_swift_li_mao.ipynb` | Li & Mao's 52 Swift bursts through the same BAT chain |
 | `33_checks_on_epeak.ipynb` | the fits' time limit, GRB 160625B against the papers that measured it, my fits against the GBM catalogue's, and the confirmed bursts whose precursor E_peak is only bounded |
 | `34_grb211211a_gompertz_slices.ipynb` | GRB 211211A's two slices that don't match Gompertz et al. (2-4 and 8-10 s): not the response files or their energy ranges, and about half of the gap is the peak trading off against the high-energy tail |
-| `35_epeak_against_flux.ipynb` | whether a precursor is soft only because it's faint: GRB 230307A's sits 0.44 +/- 0.09 dex below its main emission's E_peak-flux line at its own flux, GRB 211211A's on its burst's own |
+| `35_epeak_against_flux.ipynb` | whether a precursor is soft only because it's faint: GRB 230307A's sits 0.44 +/- 0.09 dex below its main emission's E_peak-flux line at its own flux; GRB 211211A's peaks where its extended emission does at the same flux, and its main emission never gets that faint |
 
 29 needs `python -m coppin sample`, `prefetch` and `batch` first; 30 and 32 need `python -m instruments.bat_sample fetch`, `measure` and
 `limao`; 33 reads `python -m zhu.refit late --run` and `python -m zhu.refit catalogue` (the first about 14 hours on three cores). Two fixes
