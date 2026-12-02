@@ -1,4 +1,4 @@
-# GRB 230307A: light curves, precursor and time-resolved spectra (MPhys, Ignacio)
+# GRB precursors with Fermi GBM: GRB 230307A, GRB 211211A and the samples (MPhys, Ignacio)
 
 This started as a reproduction of Dichiara et al. (2023, ApJL 954, L29) from the Fermi/GBM TTE data, from Fig. 1 to Table 2. Then come
 checks that go beyond the paper, the same pipeline run on GRB 211211A, and a first run on a sample of other bursts. Scripts 01-07 run from
@@ -15,17 +15,17 @@ data folder, detectors, bands and time windows are in `settings.py` (`settings_2
 | `05_background_subtracted.py` | poly3 background, dead-time corrected net counts | precursor 5995 +/- 86 counts soft, 37 +/- 18 hard (not detected) |
 | `06_pileup_deadtime_gaps.py` | live fraction and data gaps per detector | b1 live fraction down to 0.77; ~2 ms gaps at 4.80, 5.83, 6.85 s in all four detectors |
 | `07_pileup_spectral_test.py` | NaI hardness ratios vs rate, b1 left out | sees nothing, but it isn't a sensitive test (see 15) |
-| `08_precursor_spectrum.ipynb` | which detectors see the burst (angles, effective area, counts); precursor count spectra, poly3 background per channel, responses; writes `spectra/` | na is the only NaI with signal below 40 keV (n6 and n8 see the burst 134 and 94 deg off axis); net 1623, 883, 6184, 2829 counts |
+| `08_precursor_spectrum.ipynb` | which detectors see the burst (angles, effective area, counts); precursor count spectra, poly3 background per channel, responses; writes `spectra/` | na is the only NaI with much signal below 40 keV (n6 and n8 see the burst 134 and 94 deg off axis); net 1623, 883, 6184, 2829 counts |
 | `09_precursor_band_fit.ipynb` | Band fit, n6 alone and joint; which choices move the result away from GDT's defaults | E_peak 170.3 +/- 5.3 keV, alpha -0.63 +/- 0.04, beta -2.95 +/- 0.10 |
 | `10_precursor_flux_and_models.ipynb` | 10-1000 keV flux, nuFnu plot (Fig. 3), BB / Comptonized / Band+BB, where the models' nuFnu peaks | flux 3.32 +/- 0.04 x 10^-5 erg/cm^2/s; all of Table 2's precursor rows reproduced |
 | `11_robustness_checks.ipynb` | background convention, P/PG/W-stat, response, background order, channel cuts, GDT errors, Band+BB | stable to <1 keV except W-stat (+2.7 keV), the K-edge cut (+3 keV) and the channel cuts (E_peak 152-170 keV over cuts giving 480 dof); GDT's errors 3-8x too small |
 | `12_time_resolved_spectra.ipynb` | Band fits in Dichiara's 12 spectral windows and the 2 extra MVT windows; errors, flux, systematics, detector checks, Comptonized vs Band, low-energy shape, GBM catalogue check, precursor structure; writes `shared/epeak_230307A.csv` | E_peak within 0.8 sigma of Table 2 in all 12 windows; catalogue Comptonized fits reproduced; precursor = two pulses with the same E_peak (172 +/- 8 and 169 +/- 8 keV) but alpha softening from -0.43 to -0.77 (3.8 sigma), and no quiet gap before the main emission |
-| `13_epeak_mvt_merge.ipynb` | joins E_peak to MVT by window label; Dichiara Fig. 2; first E_peak vs MVT plot, with the instrument uncertainty from 15 | uses Dichiara's Table 1 MVT until `shared/mvt_230307A.csv` exists |
+| `13_epeak_mvt_merge.ipynb` | joins E_peak to MVT by window label; Dichiara Fig. 2; first E_peak vs MVT plot, with the instrument uncertainty from 15 | uses Dichiara's Table 1 MVT; the merge with Rodrigo's MVTs is kept outside this repository |
 | `14_grb211211a.ipynb` | the same pipeline on GRB 211211A, only the settings changed; comparison with Troja et al. (2022) and, slice by slice, Gompertz et al. (2023) | precursor 64-67 keV (Comptonized), then a quiet 0.7-0.9 s gap; E_peak within 2 sigma of Gompertz et al. in 18 of 20 slices and their low-energy break in all 12 where both find one; extended emission agrees with Troja et al. (Band, 54.5 keV against their 52; a two-break model fits it better only with a slope at its limit, so it isn't a clean break) |
 | `15_bright_emission_checks.ipynb` | how much GBM's trouble with this burst matters: the GBM team's flags, the summed rate against the telemetry limit, a simulation of pile-up from GBM's pulse shape, GBM against GECAM in the same 149 bins, detectors compared in one energy band, the precursor against the GECAM table; writes `shared/epeak_230307A_instrument_check.csv` | 3-7 s is where the summed rate reaches the 375 kHz limit; simulated pile-up moves E_peak up by at most ~4% and not at all in the precursor (the b1 loss measured in the data is a few times the simulated one); GBM's E_p is ~10% off GECAM's in the bright phase and ~20% in the precursor, following the counts in a bin and not the rate |
-| `16_grb211211a_checks.ipynb` | GRB 211211A: systematics, rates and simulated pile-up, and the low-energy break with n2 and na separately; writes `shared/epeak_211211A_systematics.csv` | systematics 0.17-56 keV, always below the statistical error; pile-up under 2%; the break agrees in both detectors (within 1.6 sigma in 11 clean slices) and moves from 66 to ~17 keV, so it's real in this burst |
+| `16_grb211211a_checks.ipynb` | GRB 211211A: systematics, rates and simulated pile-up, and the low-energy break with n2 and na separately; writes `shared/epeak_211211A_systematics.csv` | systematics 0.17-56 keV, always below the statistical error; pile-up under 2%; the break agrees in both detectors (within 1.6 sigma in 11 clean slices) and moves from 66 to ~17 keV, so it isn't an artefact of one detector |
 | `18_sample_precursors.ipynb` | the pipeline on merger candidates and collapsars with a supernova, with one rule for the windows (`sample_tools.py`): fits against the catalogue and Tan et al., rates, signal for an MVT, permutation tests by class, shattering-flare budget | precursor E_p doesn't separate the classes in this sample (p = 0.34, or 0.29 by rank with limits), and the mergers' precursors are at most a factor of 2 softer than these collapsars' (95%); the ratio's hint goes once GRB 190829A's unusable main-emission E_p is left out (p = 0.24); a factor of 3 would need ~14 bursts per group |
-| `19_energetics.ipynb` | k-corrections, E_iso, L_iso, the Amati plane, and the energy budget of a resonant shattering flare for both known bursts | precursors 3.63e50 and 1.84e49 erg/s in 10-1000 keV (4.05e50 and 2.14e49 with the k-correction); 211211A's needs 0.92 times the fiducial tidal rate, 230307A's 18 times |
+| `19_energetics.ipynb` | k-corrections, E_iso, L_iso, the Amati plane, and the energy budget of a resonant shattering flare for both known bursts | precursors of GRB 230307A and 211211A 3.63e50 and 1.84e49 erg/s in 10-1000 keV (4.05e50 and 2.14e49 with the k-correction); 211211A's needs 0.92 times the fiducial tidal rate, 230307A's 18 times |
 | `20_spectral_lags.ipynb` | spectral lags from the cross-correlation, tested with real photons and a known shift; Dichiara's and Troja's values; the sample | Dichiara's values and Troja's precursor value recovered; cutting both light curves at the precursor's short window returns only 60% of a shift; 230307A's precursor lag is 2.5-7.9 ms depending on the method, 2-3 sigma from zero; precursor lags follow the duration |
 
 `lightcurve_tools.py` holds the light-curve functions, `spectral_fit_tools.py` the spectral-fit ones (including the `BandLowBreak` model
@@ -38,8 +38,8 @@ minimisers can't follow (GDT's gradient steps alpha2 by 1%, which near the limit
 two-break fit with alpha2 below -1 is also fitted with alpha2 held at twelve values from -1 to its limit, the bottom of those held fits
 found to 0.001 in alpha2 and the model freed from there (`settle_lowbreak`), and a break only counts as clean with both slopes off their
 limits. Their tests are in `tests/` (`python -m pytest tests -q`, from `ignacio/`, with pytest in the environment file), and
-`environment_MVTEnv.yml` has the environment with exact versions. Notebook 17, the spectral half of the join with the MVT, goes in with the
-MVT table.
+`environment_MVTEnv.yml` has the environment with exact versions. Notebooks 17, 21 and 28, which join my E_peaks with Rodrigo's MVTs, are kept outside this repository
+with his values.
 
 ## Zhu et al. 2025 and 2026 measured again (`zhu/`, notebooks 22-26)
 
@@ -214,7 +214,6 @@ min. 08 has to run before 09-12, 09 before 10 (a check reads its fit), 12 before
 - Spectra written by the notebooks: `spectra/` (precursor), `spectra/time_resolved/`, `spectra/time_resolved_211211A/`
 - Shared with the MVT analysis: `shared/` (windows files, E_peak tables, format in `shared/README.md`)
 - Figures: `figures/`, regenerated by rerunning the scripts and notebooks
-- Never commit `config.yaml` or the edited files in `fermiDataTools/`
 
 ## Open points
 
@@ -235,7 +234,7 @@ min. 08 has to run before 09-12, 09 before 10 (a check reads its fit), 12 before
 6. GRB 211211A: its E_peak depends strongly on the model in 0-26 s (Band against the
    two-break model, a factor of 1.7-2.7, and 3.7-4.9 in two slices), so 14 takes the two-break E_peak where that model is clean and clearly
    better, while 12 keeps Band for 230307A to compare with Dichiara. Its precursor flux is 1.5-2.7 times
-   Troja et al.'s, with the same E_peak. In 2-4 s and 8-10 s its E_peak is 20-27% above Gompertz et al.'s, and about half of
+   Troja et al.'s, with the same E_peak. In 2-4 s and 8-10 s its E_peak is 20-28% above Gompertz et al.'s, and about half of
    that is the peak trading off against the high-energy tail (34).
 7. The errors in the E_peak table are the precision, not the accuracy. GBM and GECAM differ by ~10% in the bright phase
    and ~20% in the precursor, and I can't say which is closer (15, sections 6, 7 and 10).

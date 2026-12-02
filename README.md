@@ -6,8 +6,9 @@ project is in [`ignacio/`](ignacio/). Start with [`ignacio/README.md`](ignacio/R
 through the whole analysis in one notebook.
 
 The rest of the repository is MVTTools ([Dezray961/MVTTools](https://github.com/Dezray961/MVTTools), MIT License), the code for the
-minimum variability timescale (MVT) that the project started from. The MVT values the project uses are measured by Rodrigo, my
-project partner, with his fork of it ([rodrigogleon/MVTTools](https://github.com/rodrigogleon/MVTTools), branch `haar-fix`). The
+minimum variability timescale (MVT) that the project started from. The project's own MVT values are measured by Rodrigo, my
+project partner, with his fork of it ([rodrigogleon/MVTTools](https://github.com/rodrigogleon/MVTTools), branch `haar-fix`), and are his
+to publish; the notebooks here use Dichiara et al.'s published MVTs. The
 installation guide below is MVTTools' own.
 
 # Installation Guide
