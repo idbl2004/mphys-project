@@ -99,7 +99,7 @@ each with its own implementation, since the two record and calibrate photons dif
 | `27_bat_check.ipynb` | the BAT chain against the catalogue; episode edges from BAT against GBM's; the precursors in BAT's band against what GBM's fits predict there |
 | `00_demonstration.ipynb` | the whole project once, in order, on one burst and then on the sample, every step calling the package or reading a saved table |
 
-## More samples and checks (`coppin/`, notebooks 29-35)
+## More samples and checks (`coppin/`, notebooks 29-36)
 
 | Module | What it does |
 |---|---|
@@ -121,6 +121,7 @@ each with its own implementation, since the two record and calibrate photons dif
 | `33_checks_on_epeak.ipynb` | the fits' time limit, GRB 160625B against the papers that measured it, my fits against the GBM catalogue's, and the confirmed bursts whose precursor E_peak is only bounded |
 | `34_grb211211a_gompertz_slices.ipynb` | GRB 211211A's two slices that don't match Gompertz et al. (2-4 and 8-10 s): not the response files or their energy ranges, and about half of the gap is the peak trading off against the high-energy tail |
 | `35_epeak_against_flux.ipynb` | whether a precursor is soft only because it's faint: GRB 230307A's sits 0.44 +/- 0.09 dex below its main emission's E_peak-flux line at its own flux; GRB 211211A's peaks where its extended emission does at the same flux, and its main emission never gets that faint |
+| `36_overview_figures.ipynb` | three figures of final results side by side, from saved tables only: each precursor's E_peak against its main emission's (70 of Zhu et al.'s bursts and 47 of Coppin et al.'s), EPI against the same ratio, and my E_peaks against the published ones (207 comparisons, median ratio 1.000) |
 
 29 needs `python -m coppin sample`, `prefetch` and `batch` first; 30 and 32 need `python -m instruments.bat_sample fetch`, `measure` and
 `limao`; 33 reads `python -m zhu.refit late --run` and `python -m zhu.refit catalogue` (the first about 14 hours on three cores). Two fixes
@@ -129,12 +130,13 @@ an hour of fitting in all) and `python -m zhu.pg_refits run` and `apply` (four w
 Nov: `python -m zhu.clean_break screen`, `run`, `apply` and `late` (513 windows checked in about an hour and a quarter on five cores; 9
 windows of 6 bursts fitted again, written into 16 rows, then two of the 30-minute refits). The rows `apply` rewrites keep the batch's
 `code_version`; `results/time_limit_check/clean_break.csv` holds each refit with its own. 34 reads GRB 211211A's GBM data, like 14 and 16,
-and takes about a minute. 35 reads only the E_peak tables in `shared/` (from 12, 14 and 15) and takes a few seconds.
+and takes about a minute. 35 reads only the E_peak tables in `shared/` (from 12, 14 and 15) and takes a few seconds. 36 reads saved tables and
+results only (`shared/`, `results/zhu/`, `results/coppin/`, the two check tables of 33 and one printed table of 18) and takes half a minute.
 
 ## Reproducing the results
 
 Everything from the GBM and BAT photons to the tables and figures is code in this repository, and nothing is edited by hand. The expensive
-part (the batches, which take hours) writes `results/`. Notebooks 22-27, 29-34 and 00 mostly read it and run in minutes, while 08-20 fit
+part (the batches, which take hours) writes `results/`. Notebooks 22-27, 29-34, 36 and 00 mostly read it and run in minutes, while 08-20 fit
 their own spectra (see Run times). Either way their saved outputs can be read without running anything.
 
 ### Environment
